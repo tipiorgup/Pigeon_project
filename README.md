@@ -14,8 +14,7 @@ Expected output:
 • Statistical confidence estimates for the proposed structures.
 
 Dataset:
-https://bnlbox.sdcc.bnl.gov/index.php/s/KYHRaHm9jiLqWpr
-
+https://bnlbox.sdcc.bnl.gov/index.php/s/KYHRaHm9jJLqWpr
 Specific data of interest (see HR-AFM images/structures, with pending unclear -R groups):
 https://iopscience.iop.org/article/10.3847/PSJ/ae9a8d
 
