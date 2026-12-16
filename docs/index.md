@@ -3,11 +3,6 @@ sd_hide_title: true
 ---
 # Pigeon
 
-```{image} ../pigeon.png
-:width: 180px
-:align: center
-```
-
 <h1 style="text-align:center;margin-bottom:0">Pigeon</h1>
 <p style="text-align:center;font-size:1.2em;opacity:.8">AI-guided correlative microscopy · FusionScope SEM · BSD · EDS · AFM</p>
 <p style="text-align:center"><em>Team Pigeon · Machine Learning for Microscopy Hackathon 3 · Challenge “Find It, Measure It” (Quantum Design)</em></p>
