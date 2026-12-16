@@ -161,8 +161,12 @@ def run_field(name, cfg, root, out, fast=False):
         S.update(n_candidates=len(dec), stability_runs=n_runs, n_stable=int((dec.stability >= 0.8).sum()), n_uncertain=int((dec.stability < 0.6).sum()))
         for k, v in dec.conclusion.value_counts().items(): S[f"n_{k.replace(' ', '_').replace(',', '').replace('/', '_')}"] = int(v)
         top_frac = dec.conclusion.value_counts(normalize=True).iloc[0]
-        S["decision_flag"] = (f"dominated by '{dec.conclusion.value_counts().index[0]}' ({top_frac:.0%}): thresholds need tuning for this sample"
-                              if top_frac > 0.7 and len(dec) >= 10 else "ok")
+        if afm_on_ref is None:
+            # survey mode: without AFM every candidate is 'not enough data -> AFM scan there' by design
+            S["decision_flag"] = f"survey mode: {len(dec)} ranked AFM scan targets"
+        else:
+            S["decision_flag"] = (f"dominated by '{dec.conclusion.value_counts().index[0]}' ({top_frac:.0%}): thresholds need tuning for this sample"
+                                  if top_frac > 0.7 and len(dec) >= 10 else "ok")
         _log("decision: " + ", ".join(f"{k} {v}" for k, v in dec.conclusion.value_counts().items()) + f" | stable {S['n_stable']}/{len(dec)} over {n_runs} runs")
 
     # ---- BSD quadrant geometry

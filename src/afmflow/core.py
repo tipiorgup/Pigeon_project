@@ -1,4 +1,4 @@
-"""Processing steps. Every function is sample-agnostic; numbers are in um unless named *_nm."""
+"""Processing steps. Every function is sample-agnostic; numbers are in um unless named ``*_nm``."""
 import json
 import warnings
 
