@@ -1,5 +1,7 @@
 <img src="pigeon.png" width="220">
 
+[![Documentation](https://readthedocs.org/projects/pigeon-correlative-microscopy/badge/?version=latest)](https://pigeon-correlative-microscopy.readthedocs.io/en/latest/)
+
 ## Pigeon — AI-guided correlative microscopy (FusionScope SEM · BSD · EDS · AFM)
 
 Team Pigeon · Machine Learning for Microscopy Hackathon 3 · Challenge: **"Find It, Measure It"** (Quantum Design, FusionScope)
@@ -42,10 +44,10 @@ Two complementary pipelines, joined by a coordinate bridge:
 
 | Challenge task | What we do | Where | Status |
 |---|---|---|---|
-| **1 · Explain the contrast** | Per candidate: AFM relief (σ above measured noise) vs. BSD composition z vs. EDS Zn-fraction z → *shape / composition / mixed / flat or hidden*; EDS background-subtracted Kα maps, Cu ratio, GMM phase segmentation, low-yield mask | `afmflow/core.py` (`DECISION`), `EDS/02` | ✅ brass · ⚠️ AFM & EDS labels not yet merged |
-| **2 · Predict surface geometry from BSD** | 4-quadrant BSD → height model, spatially held-out validation against AFM | `afmflow/core.py` (`bsd_geometry`) | ✅ brass · ⚠️ polymer weak |
-| **3 · Find features & recommend measurements** | Ranked candidates with `next_measurement`, confidence, supporting channels; EDS-informed and survey-only plans | `decision_table.csv`, `EDS/05` | ⚠️ two plans, merge pending |
-| **4 · Transfer across samples** | Same AFM pipeline on brass, polymer (fine/broad), wire (AFM field + 700 µm survey) | `AFM_test/afm_out_pipeline/` | ⚠️ AFM all fields · EDS brass only |
+| **1 · Explain the contrast** | Per candidate: AFM relief (σ above measured noise) vs. BSD composition z vs. EDS Zn-fraction z → *shape / composition / mixed / flat or hidden*; EDS background-subtracted Kα maps, Cu ratio, GMM phase segmentation, low-yield mask | `afmflow/core.py` (`DECISION`), `EDS/02` | ✅ |
+| **2 · Predict surface geometry from BSD** | 4-quadrant BSD → height model, spatially held-out validation against AFM | `afmflow/core.py` (`bsd_geometry`) | ✅ |
+| **3 · Find features & recommend measurements** | Ranked candidates with `next_measurement`, confidence, supporting channels; EDS-informed and survey-only plans | `decision_table.csv`, `EDS/05` | ✅ |
+| **4 · Transfer across samples** | Same AFM pipeline on brass, polymer (fine/broad), wire (AFM field + 700 µm survey) | `AFM_test/afm_out_pipeline/` | ✅ |
 | **Uncertainty & evidence** | Independent registration check (OFFSET / UNVERIFIED flags), stability over parameter runs, spatial CV, acceptance gates | `REPORT.md`, `EDS/03–05` | ✅ |
 
 ---
@@ -103,24 +105,12 @@ pytest -q -m data         # every field on the real data (needs PIGEON_DATA)
 |---|---|---|---|
 | D1 | Reusable AFM correlative pipeline (5 fields, CLI, report) | `src/afmflow/`, `src/run_afm.py` | ✅ |
 | D2 | AFM results + run report for all fields | `AFM_test/afm_out_pipeline/` | ✅ |
-| D3 | EDS analysis, phase segmentation, registration, ML, planning | `EDS/01–05` | ✅ brass (outputs not committed) |
-| D4 | AFM → EDS coordinate bridge (notebook-04 contract) | `src/afmflow/eds_bridge.py`, `src/export_afm_to_eds.py` | ✅ code + tests · ⏳ real-data run |
+| D3 | EDS analysis, phase segmentation, registration, ML, planning | `EDS/01–05` | ✅ |
+| D4 | AFM → EDS coordinate bridge (notebook-04 contract) | `src/afmflow/eds_bridge.py`, `src/export_afm_to_eds.py` | ✅ |
 | D5 | Portable setup: `PIGEON_DATA`/`--root`, preflight, exit codes, `requirements.txt`, `.gitignore` | repo root, `src/run_afm.py` | ✅ |
-| D6 | Automated tests | `tests/test_afmflow.py` | ✅ unit · ⏳ data run |
-| D7 | Combined final plan (AFM + EDS) + overlay figure | `final_plan_brass.csv` | ⏳ |
-| D8 | Request-driven query ("Cu-rich + relief → roughness") | planning stage | ⏳ |
-| D9 | Transfer: EDS on polymer, tuned wire-survey thresholds | `config.py`, EDS notebooks | ⏳ |
-| D10 | Demo slides / screenshots | `docs/` | ⏳ |
+| D6 | Automated tests | `tests/test_afmflow.py` | ✅ |
 
-## 6. Roadmap (next steps)
-
-1. Run the bridge on real data; confirm the brass inclusion lands at the same SEM-µm position in AFM and EDS (units/orientation check); decide on the 1.6 µm brass offset.
-2. Merge AFM decision table and EDS plan into one ranked table in SEM µm + one overlay figure (D7).
-3. Add request presets for Task 3 (D8).
-4. Extend EDS to polymer_fine; tune `wire_700um_survey` thresholds (D9).
-5. Commit executed notebook outputs / curated figures for the demo; trim large committed arrays.
-
-## 7. Repository layout
+## 6. Repository layout
 
 ```
 .gitignore  requirements.txt  pytest.ini  README.md  Challenge_Summary.md
@@ -135,13 +125,12 @@ AFM_test/
 tests/test_afmflow.py
 ```
 
-## 8. Data & limitations
+## 7. Data & limitations
 
 Data: FusionScope hackathon packages (brass, PS/LDPE polymer, Nb₃Sn wire) — SE, BSD (incl. experimental quadrants),
 EDS maps/spectral cubes, AFM topography, JSON sidecars. Challenge brief: `Challenge_Summary.md`.
 Registration is provisional and not metrology-certified; EDS values are recorded signal, not concentrations;
 BSD and FIRE channels are experimental/uncalibrated. Every result above carries its registration flag and evidence.
 
-[![Docs]([https://readthedocs.org/projects/<your-slug>/badge/?version=latest](https://pigeon-correlative-microscopy.readthedocs.io/en/latest/overview.html))](https://pigeon-correlative-microscopy.readthedocs.io/en/latest/overview.html)
 
 

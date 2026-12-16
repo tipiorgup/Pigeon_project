@@ -7,6 +7,7 @@ project = "Pigeon"
 author = "Team Pigeon"
 extensions = [
     "myst_parser",
+    "sphinx_design",
     "sphinx.ext.autodoc",
     "sphinx.ext.napoleon",
     "sphinx.ext.viewcode",
@@ -19,4 +20,11 @@ exclude_patterns = ["_build"]
 html_theme = "furo"
 html_static_path = []
 html_logo = "../pigeon.png"
+html_title = "Pigeon · correlative microscopy"
+myst_enable_extensions = ["colon_fence"]
+html_theme_options = {
+    "source_repository": "https://github.com/tipiorgup/Pigeon_project",
+    "source_branch": "main",
+    "source_directory": "docs/",
+}
 suppress_warnings = ["myst.header", "myst.xref_missing"]

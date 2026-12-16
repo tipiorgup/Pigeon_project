@@ -6,3 +6,4 @@ scipy
 pandas
 matplotlib
 pillow
+sphinx-design
