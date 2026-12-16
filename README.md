@@ -24,15 +24,15 @@ Two complementary pipelines, joined by a coordinate bridge:
               └────────────────────────────────────────────────────────────────────────┘
 ```
 
-| Component | Path | Owner |
+| Component | Path |
 |---|---|---|
-| AFM correlative pipeline (package) | `src/afmflow/` (`config`, `io`, `core`, `pipeline`, `report`) | tipiorgup |
-| AFM command-line runner | `src/run_afm.py` | tipiorgup |
-| EDS analysis & planning notebooks | `EDS/01 … 05` (+ `EDS/README.md`) | Harijyoti Mandal |
-| AFM → EDS bridge | `src/afmflow/eds_bridge.py`, `src/export_afm_to_eds.py` | team |
-| Tests | `tests/test_afmflow.py` | team |
-| Prototype notebook (brass) | `AFM_test/afm_brass_v2.ipynb` | tipiorgup |
-| Committed AFM results (all fields) | `AFM_test/afm_out_pipeline/` | tipiorgup |
+| AFM correlative pipeline (package) | `src/afmflow/` (`config`, `io`, `core`, `pipeline`, `report`) | 
+| AFM command-line runner | `src/run_afm.py` |
+| EDS analysis & planning notebooks | `EDS/01 … 05` (+ `EDS/README.md`) | 
+| AFM → EDS bridge | `src/afmflow/eds_bridge.py`, `src/export_afm_to_eds.py` | 
+| Tests | `tests/test_afmflow.py` | 
+| Prototype notebook (brass) | `AFM_test/afm_brass_v2.ipynb` | 
+| Committed AFM results (all fields) | `AFM_test/afm_out_pipeline/` | 
 
 ---
 
