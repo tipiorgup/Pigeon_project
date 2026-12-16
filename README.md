@@ -4,7 +4,7 @@ Team Pigeon · Machine Learning for Microscopy Hackathon 3 · Challenge: **"Find
 
 > **Goal:** use fast electron-microscopy signals (SE, BSD, EDS) to find relevant features, explain their contrast
 > (composition vs. surface relief), and recommend where a detailed AFM or EDS measurement is most valuable —
-> reporting the evidence and the uncertainty behind every recommendation.
+> reporting the evidence and the uncertainty behind every recommendation. Data taken form [Hackathon 3 - Quantum Design Challenge](https://www.dropbox.com/scl/fo/6orwbrak4x9rzu7ra9oow/AO_6vu6x-vV7Pq35u73GOyw?rlkey=rp8pf744c1x9i0fmv44z8eymk&st=3j72kxb2&e=2&dl=0)
 
 ---
 
