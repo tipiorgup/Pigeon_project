@@ -1,5 +1,6 @@
 <img src="pigeon.png" width="220">
-# Pigeon — AI-guided correlative microscopy (FusionScope SEM · BSD · EDS · AFM)
+
+## Pigeon — AI-guided correlative microscopy (FusionScope SEM · BSD · EDS · AFM)
 
 Team Pigeon · Machine Learning for Microscopy Hackathon 3 · Challenge: **"Find It, Measure It"** (Quantum Design, FusionScope)
 
