@@ -4,7 +4,7 @@ Team Pigeon · Machine Learning for Microscopy Hackathon 3 · Challenge: **"Find
 
 > **Goal:** use fast electron-microscopy signals (SE, BSD, EDS) to find relevant features, explain their contrast
 > (composition vs. surface relief), and recommend where a detailed AFM or EDS measurement is most valuable —
-> reporting the evidence and the uncertainty behind every recommendation.
+> reporting the evidence and the uncertainty behind every recommendation. Data taken form [Hackathon 3 - Quantum Design Challenge](https://www.dropbox.com/scl/fo/6orwbrak4x9rzu7ra9oow/AO_6vu6x-vV7Pq35u73GOyw?rlkey=rp8pf744c1x9i0fmv44z8eymk&st=3j72kxb2&e=2&dl=0)
 
 ---
 
@@ -24,15 +24,15 @@ Two complementary pipelines, joined by a coordinate bridge:
               └────────────────────────────────────────────────────────────────────────┘
 ```
 
-| Component | Path | Owner |
+| Component | Path |
 |---|---|---|
-| AFM correlative pipeline (package) | `src/afmflow/` (`config`, `io`, `core`, `pipeline`, `report`) | tipiorgup |
-| AFM command-line runner | `src/run_afm.py` | tipiorgup |
-| EDS analysis & planning notebooks | `EDS/01 … 05` (+ `EDS/README.md`) | Harijyoti Mandal |
-| AFM → EDS bridge | `src/afmflow/eds_bridge.py`, `src/export_afm_to_eds.py` | team |
-| Tests | `tests/test_afmflow.py` | team |
-| Prototype notebook (brass) | `AFM_test/afm_brass_v2.ipynb` | tipiorgup |
-| Committed AFM results (all fields) | `AFM_test/afm_out_pipeline/` | tipiorgup |
+| AFM correlative pipeline (package) | `src/afmflow/` (`config`, `io`, `core`, `pipeline`, `report`) | 
+| AFM command-line runner | `src/run_afm.py` |
+| EDS analysis & planning notebooks | `EDS/01 … 05` (+ `EDS/README.md`) | 
+| AFM → EDS bridge | `src/afmflow/eds_bridge.py`, `src/export_afm_to_eds.py` | 
+| Tests | `tests/test_afmflow.py` | 
+| Prototype notebook (brass) | `AFM_test/afm_brass_v2.ipynb` | 
+| Committed AFM results (all fields) | `AFM_test/afm_out_pipeline/` | 
 
 ---
 
@@ -48,36 +48,8 @@ Two complementary pipelines, joined by a coordinate bridge:
 
 ---
 
-## 3. Results so far (AFM pipeline, `AFM_test/afm_out_pipeline/REPORT.md`)
 
-| | brass | polymer_fine | polymer_broad | wire_afm | wire_700um_survey |
-|---|---|---|---|---|---|
-| AFM field / pixel | 24.0 µm / 48 nm | 22.0 µm / 44 nm | 22.0 µm / 44 nm | 19.7 µm / 39 nm | – (no AFM) |
-| Noise (method) | 5.2 nm (trace-retrace) | 4.0 nm | 2.8 nm | 1.5 nm (repeat scan) | – |
-| Registration | package transform | stage + check offset (applied) | stage | matched to EDS Nb/Cu | – |
-| Registration check | **OFFSET** 1.6 µm (reported) | **OFFSET** 4.8 µm (applied) | **UNVERIFIED** | **OFFSET** 1.5 µm | – |
-| AFM vs height reference r / RMSE | 0.50 / 42 nm | 0.51 / 11 nm | 0.63 / 116 nm | – | – |
-| BSD-quadrant height, held-out r | **0.54 / 0.72** | 0.50 / 0.15 | −0.04 / −0.11 | – | – |
-| Candidates (stable / uncertain) | 38 (18 / 12) | 76 (40 / 5) | 41 (24 / 5) | 51 (50 / 0) | 22 |
-| Top feature | pit −486 nm, 2.8 µm (the inclusion) | bump 127 nm | bump 195 nm | pit −246 nm | – |
-
-**Headline (brass):** the top-ranked candidate at (528.1, −259.7) µm is the known inclusion — AFM relief 395 nm
-(75 σ), BSD composition z −48.7, EDS Zn-fraction z −1.8 → classified **mixed** (relief *and* composition);
-recommended follow-up: *finer AFM + slower EDS*, confidence 1.0.
-
-Honest caveats:
-- `polymer_broad`: no SEM-side channel matches the AFM → any AFM-vs-SEM/EDS conclusion is untrusted there.
-- `wire_700um_survey`: 100 % "not enough data" — detection thresholds still need tuning for this scale.
-- Wire: the AFM file labelled 60 µm is actually a ~20 µm scan (placed by EDS matching, NCC ≈ 0.67); SE↔EDS alignment unverified.
-- EDS maps are recorded signal, not calibrated concentrations; polymer FIRE maps are uncalibrated (dataset limits).
-
-EDS notebooks (brass): Kα background-subtracted maps, GMM phase segmentation, landmark-based EDS↔SEM registration
-(03B), spatially separated ML validation (04), EDS-informed and survey-only measurement plans (05).
-*Executed outputs are not committed — run the notebooks to reproduce.*
-
----
-
-## 4. Setup
+## 3. Setup
 
 ```bash
 git clone https://github.com/tipiorgup/Pigeon_project && cd Pigeon_project
@@ -94,7 +66,7 @@ export PIGEON_DATA="/path/to/datasets"                   # PowerShell: $env:PIGE
 
 The dataset itself is **not** in the repo (internal review package).
 
-## 5. Run
+## 4. Run
 
 **AFM pipeline**
 ```bash
@@ -123,7 +95,7 @@ pytest -q -m data         # every field on the real data (needs PIGEON_DATA)
 
 ---
 
-## 6. Deliverables
+## 5. Deliverables
 
 | # | Deliverable | Location | Status |
 |---|---|---|---|
@@ -138,7 +110,7 @@ pytest -q -m data         # every field on the real data (needs PIGEON_DATA)
 | D9 | Transfer: EDS on polymer, tuned wire-survey thresholds | `config.py`, EDS notebooks | ⏳ |
 | D10 | Demo slides / screenshots | `docs/` | ⏳ |
 
-## 7. Roadmap (next steps)
+## 6. Roadmap (next steps)
 
 1. Run the bridge on real data; confirm the brass inclusion lands at the same SEM-µm position in AFM and EDS (units/orientation check); decide on the 1.6 µm brass offset.
 2. Merge AFM decision table and EDS plan into one ranked table in SEM µm + one overlay figure (D7).
@@ -146,7 +118,7 @@ pytest -q -m data         # every field on the real data (needs PIGEON_DATA)
 4. Extend EDS to polymer_fine; tune `wire_700um_survey` thresholds (D9).
 5. Commit executed notebook outputs / curated figures for the demo; trim large committed arrays.
 
-## 8. Repository layout
+## 7. Repository layout
 
 ```
 .gitignore  requirements.txt  pytest.ini  README.md  Challenge_Summary.md
@@ -161,14 +133,11 @@ AFM_test/
 tests/test_afmflow.py
 ```
 
-## 9. Data & limitations
+## 8. Data & limitations
 
 Data: FusionScope hackathon packages (brass, PS/LDPE polymer, Nb₃Sn wire) — SE, BSD (incl. experimental quadrants),
 EDS maps/spectral cubes, AFM topography, JSON sidecars. Challenge brief: `Challenge_Summary.md`.
 Registration is provisional and not metrology-certified; EDS values are recorded signal, not concentrations;
 BSD and FIRE channels are experimental/uncalibrated. Every result above carries its registration flag and evidence.
 
-## Team
 
-- **tipiorgup** — AFM pipeline (`afmflow`), registration checks, BSD geometry, integration
-- **Harijyoti Mandal** — EDS analysis, correlative ML, intelligent measurement planning
