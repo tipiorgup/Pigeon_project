@@ -44,11 +44,11 @@ Two complementary pipelines, joined by a coordinate bridge:
 
 | Challenge task | What we do | Where | Status |
 |---|---|---|---|
-| **1 · Explain the contrast** | Per candidate: AFM relief (σ above measured noise) vs. BSD composition z vs. EDS Zn-fraction z → *shape / composition / mixed / flat or hidden*; EDS background-subtracted Kα maps, Cu ratio, GMM phase segmentation, low-yield mask | `afmflow/core.py` (`DECISION`), `EDS/02` | ✅ |
-| **2 · Predict surface geometry from BSD** | 4-quadrant BSD → height model, spatially held-out validation against AFM | `afmflow/core.py` (`bsd_geometry`) | ✅ |
-| **3 · Find features & recommend measurements** | Ranked candidates with `next_measurement`, confidence, supporting channels; EDS-informed and survey-only plans | `decision_table.csv`, `EDS/05` | ✅ |
-| **4 · Transfer across samples** | Same AFM pipeline on brass, polymer (fine/broad), wire (AFM field + 700 µm survey) | `AFM_test/afm_out_pipeline/` | ✅ |
-| **Uncertainty & evidence** | Independent registration check (OFFSET / UNVERIFIED flags), stability over parameter runs, spatial CV, acceptance gates | `REPORT.md`, `EDS/03–05` | ✅ |
+| **1 · Explain the contrast** | Per candidate: AFM relief (σ above measured noise) vs. BSD composition z vs. EDS Zn-fraction z → *shape / composition / mixed / flat or hidden*; EDS background-subtracted Kα maps, Cu ratio, GMM phase segmentation, low-yield mask | `afmflow/core.py` (`DECISION`), `EDS/02` | Done |
+| **2 · Predict surface geometry from BSD** | 4-quadrant BSD → height model, spatially held-out validation against AFM | `afmflow/core.py` (`bsd_geometry`) | Done |
+| **3 · Find features & recommend measurements** | Ranked candidates with `next_measurement`, confidence, supporting channels; EDS-informed and survey-only plans | `decision_table.csv`, `EDS/05` | Done |
+| **4 · Transfer across samples** | Same AFM pipeline on brass, polymer (fine/broad), wire (AFM field + 700 µm survey) | `AFM_test/afm_out_pipeline/` | Done |
+| **Uncertainty & evidence** | Independent registration check (OFFSET / UNVERIFIED flags), stability over parameter runs, spatial CV, acceptance gates | `REPORT.md`, `EDS/03–05` | Done |
 
 ---
 
@@ -103,12 +103,12 @@ pytest -q -m data         # every field on the real data (needs PIGEON_DATA)
 
 | # | Deliverable | Location | Status |
 |---|---|---|---|
-| D1 | Reusable AFM correlative pipeline (5 fields, CLI, report) | `src/afmflow/`, `src/run_afm.py` | ✅ |
-| D2 | AFM results + run report for all fields | `AFM_test/afm_out_pipeline/` | ✅ |
-| D3 | EDS analysis, phase segmentation, registration, ML, planning | `EDS/01–05` | ✅ |
-| D4 | AFM → EDS coordinate bridge (notebook-04 contract) | `src/afmflow/eds_bridge.py`, `src/export_afm_to_eds.py` | ✅ |
-| D5 | Portable setup: `PIGEON_DATA`/`--root`, preflight, exit codes, `requirements.txt`, `.gitignore` | repo root, `src/run_afm.py` | ✅ |
-| D6 | Automated tests | `tests/test_afmflow.py` | ✅ |
+| D1 | Reusable AFM correlative pipeline (5 fields, CLI, report) | `src/afmflow/`, `src/run_afm.py` | Done |
+| D2 | AFM results + run report for all fields | `AFM_test/afm_out_pipeline/` | Done |
+| D3 | EDS analysis, phase segmentation, registration, ML, planning | `EDS/01–05` | Done |
+| D4 | AFM → EDS coordinate bridge (notebook-04 contract) | `src/afmflow/eds_bridge.py`, `src/export_afm_to_eds.py` | Done |
+| D5 | Portable setup: `PIGEON_DATA`/`--root`, preflight, exit codes, `requirements.txt`, `.gitignore` | repo root, `src/run_afm.py` | Done |
+| D6 | Automated tests | `tests/test_afmflow.py` | Done |
 
 ## 6. Repository layout
 

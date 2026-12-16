@@ -67,9 +67,9 @@ variants, spatial cross-validation and acceptance gates.
 
 | Deliverable | Location |
 |---|---|
-| ✅ Reusable AFM correlative pipeline (5 fields, CLI, report) | `src/afmflow/`, `src/run_afm.py` |
-| ✅ AFM results and run report for all fields | `AFM_test/afm_out_pipeline/` |
-| ✅ EDS analysis, phase segmentation, registration, ML, planning (brass) | `EDS/01–05` |
-| ✅ AFM → EDS coordinate bridge, with tests | `src/afmflow/eds_bridge.py` |
-| ✅ Portable setup: `PIGEON_DATA`, preflight check, exit codes | `src/run_afm.py` |
-| ✅ Automated unit tests | `tests/test_afmflow.py` |
+| Reusable AFM correlative pipeline (5 fields, CLI, report) | `src/afmflow/`, `src/run_afm.py` |
+| AFM results and run report for all fields | `AFM_test/afm_out_pipeline/` |
+| EDS analysis, phase segmentation, registration, ML, planning (brass) | `EDS/01–05` |
+| AFM → EDS coordinate bridge, with tests | `src/afmflow/eds_bridge.py` |
+| Portable setup: `PIGEON_DATA`, preflight check, exit codes | `src/run_afm.py` |
+| Automated unit tests | `tests/test_afmflow.py` |

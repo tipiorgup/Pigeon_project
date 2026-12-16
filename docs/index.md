@@ -44,22 +44,22 @@ Ranked, labelled, with next measurement & stability
 ::::{grid} 1 2 2 2
 :gutter: 3
 
-:::{grid-item-card} 🧭 Pipeline
+:::{grid-item-card} Pipeline
 :link: pipeline
 :link-type: doc
 How the AFM and EDS pipelines fit together, and how each challenge task is solved.
 :::
-:::{grid-item-card} 🖼️ Results
+:::{grid-item-card} Results
 :link: results
 :link-type: doc
 Figures and key numbers for every sample.
 :::
-:::{grid-item-card} 🚀 Quickstart
+:::{grid-item-card} Quickstart
 :link: quickstart
 :link-type: doc
 Install, point at the data, run in one command.
 :::
-:::{grid-item-card} 🔬 Methods
+:::{grid-item-card} Methods
 :link: METHODS
 :link-type: doc
 Measurement physics, algorithms and validation.
