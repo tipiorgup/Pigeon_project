@@ -1,11 +1,19 @@
 """Run the AFM correlative pipeline on one or more fields.
 
-Examples (from the folder that contains run_afm.py):
-    python run_afm.py                                  # all fields
-    python run_afm.py --fields brass polymer_fine      # some fields
-    python run_afm.py --fast                           # skip BSD geometry and landmarks
+Dataset location: --root PATH, or the environment variable PIGEON_DATA.
+The root is the folder that contains the unzipped FusionScope dataset folders (any nesting; sample folders
+such as .../data/Brass are found automatically).
+
+Examples:
+    export PIGEON_DATA=/path/to/datasets                 # Windows: set PIGEON_DATA=C:\path\to\datasets
+    python src/run_afm.py                                # all fields
+    python src/run_afm.py --fields brass polymer_fine    # some fields
+    python src/run_afm.py --fast                         # skip BSD geometry and landmarks
+    python src/run_afm.py --check                        # only verify that every field's data is found
+Exit code: 0 if every field ran, 1 if any field failed, 2 for bad setup (root / data missing).
 """
 import argparse
+import os
 import sys
 import traceback
 from pathlib import Path
@@ -15,9 +23,10 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # find the afmflow package next to this script
 
 from afmflow.config import FIELDS
+from afmflow.io import resolve_base
 from afmflow.pipeline import run_field
 
-DEFAULT_ROOT = r"C:\Users\gomezf\Downloads\Hackathon 3 - Quantum Design Challenge"
+DEFAULT_ROOT = os.environ.get("PIGEON_DATA")
 
 KEY_ROWS = [("AFM field (um)", "afm_fov_um"), ("AFM pixel (nm)", "afm_px_nm"), ("noise (nm)", "noise_nm"), ("noise from", "noise_method"),
             ("cropped rows", "crop_rows"), ("AFM features", "n_features"), ("registration", "registration"),
@@ -74,17 +83,46 @@ if __name__ == "__main__":
     ap.add_argument("--fields", nargs="*", default=list(FIELDS), choices=list(FIELDS))
     ap.add_argument("--out", default="afm_out_pipeline")
     ap.add_argument("--fast", action="store_true", help="skip the slow BSD-geometry and landmark steps")
+    ap.add_argument("--check", action="store_true", help="only check that the data for each field is found, then exit")
+    ap.add_argument("--fail-fast", action="store_true", help="stop at the first failing field (default: continue, exit 1 at the end)")
     args = ap.parse_args()
-    out = Path(args.out); out.mkdir(exist_ok=True)
+
+    if not args.root:
+        sys.exit("ERROR: no dataset root. Pass --root PATH or set PIGEON_DATA.")   # exit code 1 from sys.exit(str)
+    # preflight: resolve every sample folder before spending minutes on the first field
+    bad = {}
+    for name in args.fields:
+        try:
+            base = resolve_base(args.root, FIELDS[name]["base"])
+            missing = [k for k in ("ref", "afm_trace", "afm_retrace") if FIELDS[name].get(k) and not (base / FIELDS[name][k]).exists()]
+            if missing:
+                raise FileNotFoundError(f"in {base}: missing {', '.join(FIELDS[name][k] for k in missing)}")
+            print(f"  ok  {name:18s} {base}")
+        except FileNotFoundError as e:
+            bad[name] = str(e); print(f"  ERR {name:18s} {e}")
+    if args.check or (bad and len(bad) == len(args.fields)):
+        sys.exit(2 if bad else 0)
+
+    out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
     rows = []
     for name in args.fields:
         print(f"== {name}", flush=True)
+        if name in bad:
+            rows.append(dict(field=name, error=f"data not found: {bad[name]}")); continue
         try:
             rows.append(run_field(name, FIELDS[name], args.root, out, fast=args.fast))
         except Exception as e:
-            traceback.print_exc(); rows.append(dict(field=name, error=f"{type(e).__name__}: {e}"))
+            tb = traceback.format_exc(); print(tb, file=sys.stderr)
+            (out / name).mkdir(parents=True, exist_ok=True); (out / name / "error.log").write_text(tb, encoding="utf-8")
+            rows.append(dict(field=name, error=f"{type(e).__name__}: {e} (see {name}/error.log)"))
+            if args.fail_fast:
+                break
     summary = pd.DataFrame(rows)
     summary.to_csv(out / "summary_all_fields.csv", index=False)
     write_report(summary, out / "REPORT.md")
     print("\n" + summary.T.to_string(header=False))
     print(f"\nsaved: {out.resolve()}")
+    failed = [r["field"] for r in rows if r.get("error")]
+    if failed:
+        print(f"\nFAILED fields: {', '.join(failed)}", file=sys.stderr)
+        sys.exit(1)
