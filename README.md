@@ -142,4 +142,6 @@ EDS maps/spectral cubes, AFM topography, JSON sidecars. Challenge brief: `Challe
 Registration is provisional and not metrology-certified; EDS values are recorded signal, not concentrations;
 BSD and FIRE channels are experimental/uncalibrated. Every result above carries its registration flag and evidence.
 
+[![Docs]([https://readthedocs.org/projects/<your-slug>/badge/?version=latest](https://pigeon-correlative-microscopy.readthedocs.io/en/latest/overview.html))](https://pigeon-correlative-microscopy.readthedocs.io/en/latest/overview.html)
+
 
