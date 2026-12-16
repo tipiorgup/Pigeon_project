@@ -22,9 +22,10 @@ DEFAULTS = dict(
     r_min_um=0.5, min_comp_px=None, min_comp_um2=0.12, merge_um=1.0, max_comp_per_channel=25,
     tile_px=64, ent_bin_sigma=1.0, tile_detrend=True, min_valid=0.9,
     refine_ecc=False,                           # use OpenCV ECC-refined registration as the final one
+    apply_found_offset=False,                   # move the AFM by the offset found by the registration check
     factors=(0.8, 1.0, 1.2),                    # threshold perturbations for the stability score
     hp_um=3.0,                                  # BSD-geometry high-pass
-    lm_n=12, lm_patch_um=1.0, lm_search_um=1.2, lm_min_ncc=0.4, lm_exclude_um=3.0,
+    lm_n=12, lm_patch_um=1.0, lm_search_um=3.0, lm_min_ncc=0.4, lm_exclude_um=3.0,
 )
 
 FIELDS = {
@@ -42,6 +43,7 @@ FIELDS = {
         ],
         quadrants=dict(NE="SEM_BSD_AFM/bsd_NE.tif", NW="SEM_BSD_AFM/bsd_NW.tif", SE="SEM_BSD_AFM/bsd_SE.tif", SW="SEM_BSD_AFM/bsd_SW.tif"),
         params=dict(crop_top_px=40, min_region_px=150, min_comp_px=150),   # verified brass settings
+        notes=["registration: package feature-anchored transform (single landmark: the inclusion)"],
     ),
     "polymer_fine": dict(
         sample="PS/LDPE polymer, fine area", base=POLY + "/fine_area",
@@ -51,9 +53,11 @@ FIELDS = {
         registration=dict(method="stage"),
         material=[
             dict(name="BSD composition", path="SEM_BSD_AFM/bsd_composition.tif", bg_um=5.0, z_thr=5.0, detect=True),
-            dict(name="FIRE stiffness", path="SEM_BSD_AFM/fire_stiffness_trace.tif", bg_um=5.0, z_thr=5.0, detect=True),
-            dict(name="FIRE adhesion", path="SEM_BSD_AFM/fire_adhesion_trace.tif", bg_um=5.0, z_thr=5.0, detect=False),
+            dict(name="FIRE stiffness", path="SEM_BSD_AFM/fire_stiffness_trace.tif", bg_um=5.0, z_thr=5.0, detect=True, same_scan_as_afm=True),
+            dict(name="FIRE adhesion", path="SEM_BSD_AFM/fire_adhesion_trace.tif", bg_um=5.0, z_thr=5.0, detect=False, same_scan_as_afm=True),
         ],
+        params=dict(apply_found_offset=True),
+        notes=["saved stage coordinates only (no curated registration); the offset found by the registration check is applied"],
         quadrants=dict(NE="SEM_BSD_AFM/bsd_ne.tif", NW="SEM_BSD_AFM/bsd_nw.tif", SE="SEM_BSD_AFM/bsd_se.tif", SW="SEM_BSD_AFM/bsd_sw.tif"),
     ),
     "polymer_broad": dict(
@@ -64,28 +68,27 @@ FIELDS = {
         registration=dict(method="stage"),
         material=[
             dict(name="BSD composition", path="SEM_BSD_AFM/bsd_composition_broad.tif", bg_um=5.0, z_thr=5.0, detect=True),
-            dict(name="FIRE stiffness", path="SEM_BSD_AFM/fire_stiffness_trace.tif", bg_um=5.0, z_thr=5.0, detect=True),
-            dict(name="FIRE adhesion", path="SEM_BSD_AFM/fire_adhesion_trace.tif", bg_um=5.0, z_thr=5.0, detect=False),
+            dict(name="FIRE stiffness", path="SEM_BSD_AFM/fire_stiffness_trace.tif", bg_um=5.0, z_thr=5.0, detect=True, same_scan_as_afm=True),
+            dict(name="FIRE adhesion", path="SEM_BSD_AFM/fire_adhesion_trace.tif", bg_um=5.0, z_thr=5.0, detect=False, same_scan_as_afm=True),
         ],
         quadrants=dict(NE="SEM_BSD_AFM/bsd_ne_broad.tif", NW="SEM_BSD_AFM/bsd_nw_broad.tif", SE="SEM_BSD_AFM/bsd_se_broad.tif", SW="SEM_BSD_AFM/bsd_sw_broad.tif"),
     ),
-    "wire_60um": dict(
-        sample="Nb3Sn wire, 60 um correlated field", base=WIRE,
-        afm_trace="afm_topography_retrace_60um_500px.tif", afm_retrace=None,
+    "wire_afm": dict(
+        sample="Nb3Sn wire, correlated AFM field inside the 60 um SE/EDS field", base=WIRE,
+        afm_trace="afm_topography_retrace_60um_500px.tif",
+        afm_retrace="afm_topography_retrace_20um_500px.tif", retrace_label="repeat scan (file labelled 20 um)",
         ref="se_60um_4000px.tif", ref_block=4,
         height_ref=None,
-        registration=dict(method="stage"),
-        material=[dict(name=f"EDS {e}", path=f"eds_{e}_60um_1000px.tif", bg_um=10.0, z_thr=5.0, detect=True) for e in ("Cu", "Nb", "Sn", "Ta")],
-        params=dict(min_comp_um2=1.0, merge_um=1.5),
-    ),
-    "wire_20um": dict(
-        sample="Nb3Sn wire, nested 20 um AFM field", base=WIRE,
-        afm_trace="afm_topography_retrace_20um_500px.tif", afm_retrace=None,
-        ref="se_60um_4000px.tif", ref_block=4,
-        height_ref=dict(path="afm_topography_retrace_60um_500px.tif", label="AFM 60 um scan", level=True, to_um=True),
-        registration=dict(method="stage"),
-        material=[dict(name=f"EDS {e}", path=f"eds_{e}_60um_1000px.tif", bg_um=5.0, z_thr=5.0, detect=True) for e in ("Cu", "Nb", "Sn", "Ta")]
-                 + [dict(name="AFM phase", path="afm_phase_retrace_20um_500px.tif", bg_um=5.0, z_thr=5.0, detect=False)],
+        # the saved scan size/position of this AFM file fail an independent check, so the AFM is placed by
+        # matching its height to the EDS Nb phase map (scale searched around 1/3 of the metadata size)
+        registration=dict(method="match", target="EDS Nb", scales=[round(0.28 + 0.01 * i, 2) for i in range(13)], hp_um=5.0,
+                          check_exclude_prefix="EDS"),   # EDS placed the AFM, so only SE can check it independently
+        material=[dict(name=f"EDS {e}", path=f"eds_{e}_60um_1000px.tif", bg_um=5.0, z_thr=5.0, detect=True) for e in ("Cu", "Nb", "Sn", "Ta")],
+        params=dict(noise_hp_px=3, min_comp_um2=0.5),
+        notes=["AFM file labelled 60 um matches the EDS Nb/Sn/Cu maps only at ~1/3 scale (NCC ~0.67): it is a ~20 um scan; "
+               "its metadata scan size and position are not used, the AFM is placed by EDS matching",
+               "file labelled 20 um is a repeat scan of the same field (pixel correlation 0.98), used here as the repeat scan for noise",
+               "the 60 um SE image matches the AFM at no tested scale/flip/rotation (best NCC <= 0.09); SE-to-EDS alignment is unverified"],
     ),
     "wire_700um_survey": dict(
         sample="Nb3Sn wire, 700 um SE/EDS overview (no AFM)", base=WIRE,
@@ -93,5 +96,6 @@ FIELDS = {
         material=[dict(name=f"EDS {e}", path=f"eds_{e}_700um_1000px.tif", bg_um=50.0, z_thr=5.0, detect=True)
                   for e in ("Cu", "Nb", "Sn", "Al", "Si", "O", "C", "N")],
         params=dict(r_min_um=3.0, min_comp_um2=50.0, merge_um=10.0),
+        notes=["survey mode: no AFM in this field; every spot is a candidate for a new AFM scan"],
     ),
 }

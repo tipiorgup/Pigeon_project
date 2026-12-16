@@ -22,14 +22,23 @@ def run_field(name, cfg, root, out, fast=False):
     P = {**DEFAULTS, **cfg.get("params", {})}
     base = Path(root) / cfg["base"]
     od = Path(out) / name; od.mkdir(parents=True, exist_ok=True)
-    S = dict(field=name, sample=cfg["sample"])
+    S = dict(field=name, sample=cfg["sample"], data_notes=" | ".join(cfg.get("notes", [])))
 
     # ---- reference grid (SEM SE)
     ref_img, ref, _ = load(base / cfg["ref"], block=cfg.get("ref_block", 1))
     S.update(ref_fov_um=round(ref.width, 1), ref_px_nm=round(ref.dx * 1e3, 1))
     _log(f"reference: {ref.nx}x{ref.ny} px, {ref.width:.1f} um, {ref.dx*1e3:.1f} nm/px")
 
-    # ---- AFM: load, crop, level, noise, features
+    # ---- material channels resampled onto the reference grid (raw values)
+    raw_maps = {}
+    for ch in cfg.get("material", []):
+        if "fraction" in ch:
+            num, gn, _ = load(base / ch["fraction"][0]); den, _, _ = load(base / ch["fraction"][1]); a, g = num / (num + den), gn
+        else:
+            a, g, _ = load(base / ch["path"])
+        raw_maps[ch["name"]] = a if (ch.get("grid") == "ref" or same_grid(g, ref)) else C.to_grid(a, C.stage_transform(g, ref), ref_img.shape)
+
+    # ---- AFM: load, crop, level, noise, registration, features
     afm_lv = feats = T = noise_um = None; crop = 0; afm_on_ref = None
     if cfg.get("afm_trace"):
         afm_full, g_afm, _ = load(base / cfg["afm_trace"], to_um=True)
@@ -40,11 +49,28 @@ def run_field(name, cfg, root, out, fast=False):
         afm_lv, bg = C.level(afm, P["level_order"], P["level_clip"])
         if rt_full is not None:
             rt = rt_full.copy(); rt[:crop] = np.nan
-            noise_um, noise_img = C.noise_from_pair(afm_lv, C.level(rt, P["level_order"], P["level_clip"])[0]); S["noise_method"] = "trace-retrace"
+            noise_um, noise_img = C.noise_from_pair(afm_lv, C.level(rt, P["level_order"], P["level_clip"])[0], hp_px=P.get("noise_hp_px"))
+            S["noise_method"] = cfg.get("retrace_label", "trace-retrace")
         else:
             noise_um = C.noise_from_rows(afm_lv)
             noise_img = np.random.default_rng(0).normal(0, noise_um, afm_lv.shape); noise_img[~np.isfinite(afm_lv)] = np.nan
             S["noise_method"] = "adjacent rows (no retrace)"
+        # registration onto the reference grid (before features, because 'match' corrects the AFM pixel size)
+        reg = cfg["registration"]
+        if reg["method"] == "package_json":
+            T = C.package_transform(base / reg["path"])
+        elif reg["method"] == "match":
+            T, minfo = C.match_register(afm_lv, raw_maps[reg["target"]], ref, reg["scales"], hp_um=reg.get("hp_um", 5.0))
+            g_meta = g_afm
+            g_afm = type(g_afm)(ref.x0 + T[2] * ref.dx, ref.y0 + T[3] * ref.dy, T[0] * ref.dx, T[1] * ref.dy, g_afm.nx, g_afm.ny)
+            S.update({k: round(v, 3) for k, v in minfo.items()})
+            S["afm_fov_metadata_um"] = round(g_meta.width, 1)
+            _log(f"match registration on {reg['target']}: NCC {minfo['match_ncc']:.2f}, prominence {minfo['match_prominence']:.1f}, "
+                 f"AFM width {g_afm.width:.1f} um (metadata said {g_meta.width:.1f})")
+        else:
+            T = C.stage_transform(g_afm, ref)
+        afm_on_ref = C.to_grid(afm_lv, T, ref_img.shape)
+        S.update(registration=reg["method"], afm_overlap_pct=round(np.isfinite(afm_on_ref).mean() * 100, 1))
         afm_f = afm_lv.copy()
         if crop: afm_f[:crop] = afm_f[crop]
         maps = C.feature_maps(afm_f, g_afm, P["smooth_px"], P["std_win_px"], P["ent_radius_px"])
@@ -55,11 +81,6 @@ def run_field(name, cfg, root, out, fast=False):
         _log(f"AFM: {g_afm.width:.1f} um, crop {crop} rows, noise {noise_um*1e3:.1f} nm ({S['noise_method']}), {len(feats)} features")
         R.level_fig(afm_full, bg, afm_lv, od / "01_level.png"); R.maps_fig(maps, crop, od / "02_feature_maps.png")
 
-        # ---- registration onto the reference grid
-        reg = cfg["registration"]
-        T = C.package_transform(base / reg["path"]) if reg["method"] == "package_json" else C.stage_transform(g_afm, ref)
-        afm_on_ref = C.to_grid(afm_lv, T, ref_img.shape)
-        S.update(registration=reg["method"], afm_overlap_pct=round(np.isfinite(afm_on_ref).mean() * 100, 1))
         xs, ys = zip(*[C.px_to_ref_um(T, ref, r.row_px, r.col_px) for r in feats.itertuples()]) if len(feats) else ((), ())
         feats["x_sem_um"], feats["y_sem_um"] = list(xs), list(ys)
         feats.drop(columns=["row_px", "col_px"]).to_csv(od / "features.csv", index=False)
@@ -72,7 +93,32 @@ def run_field(name, cfg, root, out, fast=False):
         if h.get("level"): a = C.level(a, 1, 2.5)[0]
         href = a if same_grid(g, ref) else C.to_grid(a, C.stage_transform(g, ref), ref_img.shape)
     if afm_on_ref is not None:
-        reg_maps[base_name] = afm_on_ref
+        # independent registration check against SEM-side channels (+ optional correction by the consensus offset)
+        excl = cfg["registration"].get("check_exclude_prefix")
+        chk_ch = {"SEM SE": ref_img}
+        if href is not None: chk_ch[cfg["height_ref"]["label"]] = href
+        for ch in cfg.get("material", []):
+            if not ch.get("same_scan_as_afm"): chk_ch[ch["name"]] = raw_maps[ch["name"]]
+        chk = C.registration_check(afm_on_ref, chk_ch, ref)
+        if len(chk): chk.to_csv(od / "registration_check.csv", index=False)
+        S["registration_flag"], S["registration_detail"] = C.registration_flag(chk, exclude_prefix=excl)
+        off = C.consensus_offset(chk, exclude_prefix=excl)
+        saved_map = afm_on_ref
+        if off is not None and np.hypot(off[0], off[1]) > 1.0:
+            S["check_offset_um"] = f"{off[0]:.2f}, {off[1]:.2f} (from {', '.join(off[2])})"
+            T_off = (T[0], T[1], T[2] + off[0] / ref.dx, T[3] + off[1] / ref.dy)
+            shifted = C.to_grid(afm_lv, T_off, ref_img.shape)
+            if P.get("apply_found_offset"):
+                T, afm_on_ref = T_off, shifted
+                feats["x_sem_um"] += off[0]; feats["y_sem_um"] += off[1]
+                feats.drop(columns=["row_px", "col_px"]).to_csv(od / "features.csv", index=False)
+                S["registration"] = f"{S['registration']} + check offset"
+                reg_maps["saved registration"] = saved_map
+            else:
+                reg_maps["saved + check offset (not applied)"] = shifted
+        _log(f"registration check: {S['registration_flag']} - {S['registration_detail']}"
+             + (f" | consensus offset {S['check_offset_um']} um, {'applied' if P.get('apply_found_offset') else 'reported only'}" if 'check_offset_um' in S else ""))
+        reg_maps = {base_name: afm_on_ref, **reg_maps}
         if href is not None:
             s_px = P["compare_res_um"] / ref.dx / 2
             g_href = C.grad_img(href, s_px)
@@ -97,18 +143,8 @@ def run_field(name, cfg, root, out, fast=False):
             base_name = "registration + ECC"; afm_on_ref = reg_maps[base_name]
         R.alignment_fig(ref_img, ref, afm_on_ref, href, (cfg.get("height_ref") or {}).get("label", ""), od / "03_alignment.png")
 
-    # ---- material channels on the reference grid
-    zmaps = {}
-    for ch in cfg.get("material", []):
-        if "fraction" in ch:
-            num, gn, _ = load(base / ch["fraction"][0]); den, _, _ = load(base / ch["fraction"][1]); a, g = num / (num + den), gn
-        else:
-            a, g, _ = load(base / ch["path"])
-        if ch.get("grid") == "ref" or same_grid(g, ref):
-            a_ref = a
-        else:
-            a_ref = C.to_grid(a, C.stage_transform(g, ref), ref_img.shape)
-        zmaps[ch["name"]] = C.material_z(a_ref, ref, ch, P)
+    # ---- material channels: z-maps on the reference grid
+    zmaps = {ch["name"]: C.material_z(raw_maps[ch["name"]], ref, ch, P) for ch in cfg.get("material", [])}
     channels = cfg.get("material", [])
 
     # ---- decision table + stability
@@ -118,6 +154,9 @@ def run_field(name, cfg, root, out, fast=False):
         dec, n_runs = C.stability(cand, reg_maps or {base_name: None}, base_name, zmaps, channels, ref, noise_um or 1.0, P, dec)
         S.update(n_candidates=len(dec), stability_runs=n_runs, n_stable=int((dec.stability >= 0.8).sum()), n_uncertain=int((dec.stability < 0.6).sum()))
         for k, v in dec.conclusion.value_counts().items(): S[f"n_{k.replace(' ', '_').replace(',', '').replace('/', '_')}"] = int(v)
+        top_frac = dec.conclusion.value_counts(normalize=True).iloc[0]
+        S["decision_flag"] = (f"dominated by '{dec.conclusion.value_counts().index[0]}' ({top_frac:.0%}): thresholds need tuning for this sample"
+                              if top_frac > 0.7 and len(dec) >= 10 else "ok")
         _log("decision: " + ", ".join(f"{k} {v}" for k, v in dec.conclusion.value_counts().items()) + f" | stable {S['n_stable']}/{len(dec)} over {n_runs} runs")
 
     # ---- BSD quadrant geometry

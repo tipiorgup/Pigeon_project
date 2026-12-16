@@ -60,8 +60,11 @@ def level(z, order=1, clip=2.5, iters=5):
     return out - np.median(out.ravel()[use]), bg
 
 
-def noise_from_pair(tr_lv, rt_lv):
+def noise_from_pair(tr_lv, rt_lv, hp_px=None):
+    """Noise from two scans of the same area (trace/retrace, or a repeat scan; hp_px removes slow drift between scans)."""
     dd = tr_lv - rt_lv
+    if hp_px:
+        dd = dd - nan_gauss(dd, hp_px)
     return 1.4826 * np.nanmedian(np.abs(dd - np.nanmedian(dd))) / np.sqrt(2), dd / np.sqrt(2)
 
 
@@ -461,3 +464,108 @@ def landmarks(reg_maps, base_name, href, ref, exclude_xy, P):
         else:
             best = summ.median_error_um.idxmin(); verdict = f"smaller landmark error: {best} ({summ.loc[best, 'median_error_um']:.2f} um)"
     return lm, good, summ, verdict
+
+
+# ---------------------------------------------------------------- registration by content, and an independent check
+def _z(a):
+    a = np.where(np.isfinite(a), a, np.nanmean(a)); s = a.std()
+    return (a - a.mean()) / (s if s > 0 else 1)
+
+
+def _hp(a, s_px):
+    return _z(np.nan_to_num(a - nan_gauss(a, s_px)))
+
+
+def _ncc_map(big, small):
+    t = small - small.mean(); ones = np.ones_like(t)
+    num = fftconvolve(big, t[::-1, ::-1], "valid"); s1 = fftconvolve(big, ones, "valid"); s2 = fftconvolve(big ** 2, ones, "valid")
+    return num / np.sqrt(np.clip(s2 - s1 ** 2 / t.size, 1e-12, None)) / np.sqrt((t ** 2).sum())
+
+
+def _prominence(m):
+    i, j = np.unravel_index(np.argmax(m), m.shape)
+    med = np.median(m); mad = 1.4826 * np.median(np.abs(m - med))
+    return m[i, j], (i, j), (m[i, j] - med) / (mad if mad > 0 else 1)
+
+
+def match_register(afm_lv, target, ref, scales, hp_um=5.0, ds=2, crop_frac=0.1):
+    """Place the AFM inside a reference-grid map (e.g. an EDS phase map) by template matching over scale and sign.
+    Returns (T, info). T maps AFM px -> reference px (ref_px = s * afm_px + t)."""
+    tgt = target[: (target.shape[0] // ds) * ds, : (target.shape[1] // ds) * ds]
+    tgt = tgt.reshape(tgt.shape[0] // ds, ds, tgt.shape[1] // ds, ds).mean((1, 3))
+    px = ref.dx * ds
+    big = _hp(tgt, hp_um / px)
+    afm = np.where(np.isfinite(afm_lv), afm_lv, np.nanmedian(afm_lv))
+    best = None
+    for k in scales:
+        Ak = ndi.zoom(afm, k, order=1); keff = (Ak.shape[0] - 1) / (afm.shape[0] - 1)
+        Ah = _hp(Ak, hp_um / px); cpx = max(1, int(Ak.shape[0] * crop_frac))
+        if Ah.shape[0] - 2 * cpx >= big.shape[0]:
+            continue
+        for sgn in (1, -1):
+            v, (i, j), z = _prominence(_ncc_map(big, sgn * Ah[cpx:-cpx, cpx:-cpx]))
+            if best is None or v > best[0]:
+                best = (v, k, keff, sgn, i, j, cpx, z)
+    v, k, keff, sgn, i, j, cpx, z = best
+    T = (ds * keff, ds * keff, ds * (j - cpx) + (ds - 1) / 2, ds * (i - cpx) + (ds - 1) / 2)
+    return T, dict(match_ncc=float(v), match_scale=float(k), match_sign=int(sgn), match_prominence=float(z))
+
+
+def registration_check(afm_on_ref, channels, ref, search_um=5.0, hp_um=3.0, target_px_um=0.1):
+    """Independent check of the AFM placement: for each channel, NCC between high-passed AFM and the channel
+    at zero shift and at the best shift within +/- search_um. Returns a DataFrame (one row per channel)."""
+    ds = max(1, int(round(target_px_um / ref.dx))); px = ref.dx * ds
+    crop = lambda a: a[: (a.shape[0] // ds) * ds, : (a.shape[1] // ds) * ds].reshape(a.shape[0] // ds, ds, a.shape[1] // ds, ds).mean((1, 3))
+    A = crop(afm_on_ref); fin = np.isfinite(A)
+    if fin.sum() < 400:
+        return pd.DataFrame()
+    rr, cc = np.nonzero(fin); r0, r1, c0, c1 = rr.min(), rr.max() + 1, cc.min(), cc.max() + 1
+    m = int(0.1 * min(r1 - r0, c1 - c0)); r0, r1, c0, c1 = r0 + m, r1 - m, c0 + m, c1 - m   # inner AFM box
+    R = int(round(search_um / px))
+    Ah = _hp(A, hp_um / px)[r0:r1, c0:c1]
+    rows = []
+    for name, ch in channels.items():
+        Ch = _hp(crop(ch), hp_um / px)
+        y0, y1, x0, x1 = max(r0 - R, 0), min(r1 + R, Ch.shape[0]), max(c0 - R, 0), min(c1 + R, Ch.shape[1])
+        win = Ch[y0:y1, x0:x1]
+        if win.shape[0] < Ah.shape[0] or win.shape[1] < Ah.shape[1]:
+            continue
+        best = None
+        for sgn in (1, -1):
+            mm = _ncc_map(win, sgn * Ah); v, (i, j), z = _prominence(mm)
+            zi, zj = r0 - y0, c0 - x0
+            v0 = mm[zi, zj] if (0 <= zi < mm.shape[0] and 0 <= zj < mm.shape[1]) else np.nan
+            if best is None or v > best[0]:
+                best = (v, z, (j - zj) * px, (i - zi) * px, v0, sgn)
+        v, z, sx, sy, v0, sgn = best
+        rows.append(dict(channel=name, ncc_at_saved=round(float(v0), 3), ncc_best=round(float(v), 3), prominence=round(float(z), 1),
+                         best_shift_x_um=round(float(sx), 2), best_shift_y_um=round(float(sy), 2), sign=sgn))
+    return pd.DataFrame(rows)
+
+
+def consensus_offset(chk, exclude_prefix=None, prom_min=5.0):
+    """Median best shift over channels that match clearly (excluding channels used to place the AFM)."""
+    if chk is None or not len(chk):
+        return None
+    c_ = chk if not exclude_prefix else chk[~chk.channel.str.startswith(exclude_prefix)]
+    c_ = c_[c_.prominence >= prom_min]
+    if not len(c_):
+        return None
+    return float(c_.best_shift_x_um.median()), float(c_.best_shift_y_um.median()), list(c_.channel)
+
+
+def registration_flag(chk, prom_min=6.0, shift_tol_um=1.0, exclude_prefix=None):
+    if chk is None or not len(chk):
+        return "unchecked", "no overlapping reference channel"
+    if exclude_prefix:
+        chk = chk[~chk.channel.str.startswith(exclude_prefix)]
+        if not len(chk):
+            return "unchecked", f"only {exclude_prefix} channels overlap, and they were used to place the AFM"
+    good = chk[chk.prominence >= prom_min]
+    if not len(good):
+        return "UNVERIFIED", f"no channel matches the AFM clearly (best prominence {chk.prominence.max():.1f} < {prom_min})"
+    b = good.sort_values("ncc_best", ascending=False).iloc[0]
+    shift = np.hypot(b.best_shift_x_um, b.best_shift_y_um)
+    if shift <= shift_tol_um:
+        return "verified", f"{b.channel} matches at the saved position (NCC {b.ncc_best}, prominence {b.prominence}, residual {shift:.2f} um)"
+    return "OFFSET", f"{b.channel} matches best {shift:.1f} um away (dx {b.best_shift_x_um}, dy {b.best_shift_y_um} um; NCC {b.ncc_best} vs {b.ncc_at_saved} at saved position)"
