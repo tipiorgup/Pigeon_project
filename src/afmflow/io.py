@@ -38,6 +38,29 @@ class Grid:
         return asdict(self)
 
 
+def resolve_base(root, base):
+    """Find a sample folder under root. Tries root/base first, then any folder whose path ends with the
+    last components of base (e.g. '.../data/Brass'), so differently unzipped layouts still work.
+    Raises FileNotFoundError with a helpful message."""
+    root = Path(root).expanduser()
+    if not root.is_dir():
+        raise FileNotFoundError(f"dataset root not found: {root} (set --root or PIGEON_DATA)")
+    direct = root / base
+    if direct.is_dir():
+        return direct
+    parts = Path(base).parts
+    for k in (3, 2):                                   # e.g. data/Superconducting_Wire/AFM_SEM_EDS, then data/Brass
+        if len(parts) < k:
+            continue
+        tail = parts[-k:]
+        hits = sorted(p for p in root.rglob(tail[-1]) if p.is_dir() and p.parts[-k:] == tail)
+        if len(hits) == 1:
+            return hits[0]
+        if len(hits) > 1:
+            raise FileNotFoundError(f"ambiguous sample folder for '{base}' under {root}: " + ", ".join(map(str, hits)))
+    raise FileNotFoundError(f"sample folder '{base}' not found under {root} (looked for .../{'/'.join(parts[-2:])})")
+
+
 def same_grid(a, b, tol=1e-6):
     return a is not None and b is not None and (a.nx, a.ny) == (b.nx, b.ny) and np.allclose([a.x0, a.y0, a.dx, a.dy], [b.x0, b.y0, b.dx, b.dy], atol=tol, rtol=0)
 

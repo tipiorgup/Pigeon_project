@@ -10,7 +10,7 @@ from PIL import Image
 from . import core as C
 from . import report as R
 from .config import DEFAULTS
-from .io import load, same_grid
+from .io import load, resolve_base, same_grid
 
 
 def _log(msg):
@@ -20,7 +20,7 @@ def _log(msg):
 def run_field(name, cfg, root, out, fast=False):
     t0 = time.time()
     P = {**DEFAULTS, **cfg.get("params", {})}
-    base = Path(root) / cfg["base"]
+    base = resolve_base(root, cfg["base"])
     od = Path(out) / name; od.mkdir(parents=True, exist_ok=True)
     S = dict(field=name, sample=cfg["sample"], data_notes=" | ".join(cfg.get("notes", [])))
 
@@ -127,8 +127,14 @@ def run_field(name, cfg, root, out, fast=False):
                 reg_maps["registration + ECC"] = moved; S["ecc_shift_um"] = f"{shift[0]:.2f}, {shift[1]:.2f}"
             except ImportError:
                 S["ecc_shift_um"] = "opencv not installed"
-            except Exception as e:  # ECC can fail to converge
+                _log("WARNING: opencv not installed - ECC refinement skipped (pip install opencv-python-headless)")
+            except Exception as e:
+                # Only swallow the expected failure: OpenCV not converging / degenerate input. Anything else is a bug.
+                if type(e).__module__.split(".")[0] != "cv2" and not isinstance(e, (ValueError, FloatingPointError)):
+                    raise
                 S["ecc_shift_um"] = f"failed: {type(e).__name__}"
+                _log(f"WARNING: ECC refinement failed ({type(e).__name__}: {str(e).strip().splitlines()[-1][:120]}); "
+                     "registration comparison uses the un-refined maps")
             rows = {}
             for k, m in reg_maps.items():
                 rows[k], a_, b_ = C.relief_stats(m, href, ref, P["compare_res_um"], s_px, g_href)

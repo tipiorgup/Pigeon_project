@@ -102,7 +102,8 @@ def feature_maps(z, g, sigma, win, ent_radius=7):
         lo, hi = np.percentile(z, [1, 99])
         out["entropy"] = entropy(img_as_ubyte(np.clip((z - lo) / (hi - lo), 0, 1)), disk(ent_radius)).astype(float)
     except ImportError:
-        pass
+        warnings.warn("scikit-image not installed: 'entropy' feature map skipped, results will differ "
+                      "(pip install scikit-image)")
     return out
 
 
