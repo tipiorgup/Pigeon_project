@@ -27,7 +27,7 @@ Two complementary pipelines, joined by a coordinate bridge:
 ```
 
 | Component | Path |
-|---|---|---|
+|---|---|
 | AFM correlative pipeline (package) | `src/afmflow/` (`config`, `io`, `core`, `pipeline`, `report`) | 
 | AFM command-line runner | `src/run_afm.py` |
 | EDS analysis & planning notebooks | `EDS/01 … 05` (+ `EDS/README.md`) | 

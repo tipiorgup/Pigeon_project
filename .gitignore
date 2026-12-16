@@ -26,3 +26,4 @@ afm_out_pipeline/
 **/exports/*.tif
 *.npz
 # keep small curated demo outputs by force-adding them: git add -f path/to/figure.png
+docs/_build/
