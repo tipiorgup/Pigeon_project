@@ -11,28 +11,25 @@ Each field processed by `run_afm.py` produces up to nine figures, `01_level.png`
 
 All brass numbers come from the committed run in `AFM_test/afm_out_pipeline/brass/` (CSV files and `REPORT.md`). Other fields produce the same figures. The 700 µm wire survey produces only the decision map, because it has no AFM.
 
-```{admonition} Three ideas you need for every plot
-:class: tip
-1. **Noise floor.** Every AFM scan has random jitter. We measure it by comparing the trace and retrace scans of the same lines (brass: **5.24 nm**). A "feature" only counts if it is clearly bigger than that.
-2. **Two instruments, one map.** The SEM (SE, BSD, EDS) and the AFM are different instruments. To compare them, the AFM image must be laid on top of the SEM image in exactly the right place, like aligning two transparencies. This is called **registration**, and on these datasets it is **provisional**, not verified.
-3. **Relative, not certified.** Heights from BSD are comparative estimates and EDS values are relative signals. Only the AFM is a direct height measurement, and even its absolute calibration is not certified here.
-```
+> **Three ideas you need for every plot**
+>
+> 1. **Noise floor.** Every AFM scan has random jitter. We measure it by comparing the trace and retrace scans of the same lines (brass: **5.24 nm**). A "feature" only counts if it is clearly bigger than that.
+> 2. **Two instruments, one map.** The SEM (SE, BSD, EDS) and the AFM are different instruments. To compare them, the AFM image must be laid on top of the SEM image in exactly the right place, like aligning two transparencies. This is called **registration**, and on these datasets it is **provisional**, not verified.
+> 3. **Relative, not certified.** Heights from BSD are comparative estimates and EDS values are relative signals. Only the AFM is a direct height measurement, and even its absolute calibration is not certified here.
 
-```{admonition} Which plots depend on registration?
-:class: important
-**Registration-independent (AFM only):** 01, 02, 06, 08. They stay valid even if the alignment is wrong.
-
-**Registration-dependent (AFM combined with SEM):** 03, 04, 05, 07, 09. If the registration flag in `REPORT.md` is *OFFSET* or *UNVERIFIED*, read these with care.
-```
+> **Which plots depend on registration?**
+>
+> **Registration-independent (AFM only):** 01, 02, 06, 08. They stay valid even if the alignment is wrong.
+>
+> **Registration-dependent (AFM combined with SEM):** 03, 04, 05, 07, 09. If the registration flag in `REPORT.md` is *OFFSET* or *UNVERIFIED*, read these with care.
 
 ---
 
 ## 01 · Levelling: "What does the surface look like once the tilt is removed?"
 
-```{figure} ../AFM_test/afm_out_pipeline/brass/01_level.png
-:width: 100%
-Left: raw AFM height. Middle: the fitted background (tilt). Right: the levelled height used by every later step.
-```
+![01_level](../AFM_test/afm_out_pipeline/brass/01_level.png)
+
+*Left: raw AFM height. Middle: the fitted background (tilt). Right: the levelled height used by every later step.*
 
 **Why this plot exists.** A sample is never mounted perfectly flat. A tilt of a fraction of a degree, over 24 µm, adds hundreds of nanometres of fake slope, far more than the features we care about. Before anything else, that tilt has to be removed.
 
@@ -54,10 +51,9 @@ Left: raw AFM height. Middle: the fitted background (tilt). Right: the levelled 
 
 ## 02 · Feature maps: "Where is the surface doing something interesting?"
 
-```{figure} ../AFM_test/afm_out_pipeline/brass/02_feature_maps.png
-:width: 100%
-Four views of the levelled scan: height, gradient (steepness), local standard deviation (local roughness) and entropy (local texture).
-```
+![02_feature_maps](../AFM_test/afm_out_pipeline/brass/02_feature_maps.png)
+
+*Four views of the levelled scan: height, gradient (steepness), local standard deviation (local roughness) and entropy (local texture).*
 
 **Why this plot exists.** "Interesting" can mean several things: a deep hole, a steep edge, a rough patch or a complicated texture. Each panel is a different detector for one of these.
 
@@ -83,10 +79,9 @@ Four views of the levelled scan: height, gradient (steepness), local standard de
 
 ## 03 · Alignment: "Where does the AFM scan sit on the SEM image?"
 
-```{figure} ../AFM_test/afm_out_pipeline/brass/03_alignment.png
-:width: 100%
-Left: SEM secondary-electron image (the reference map). Middle: the AFM height overlaid on it. Right: the BSD-derived height of the same area. Axes are SEM coordinates in µm.
-```
+![03_alignment](../AFM_test/afm_out_pipeline/brass/03_alignment.png)
+
+*Left: SEM secondary-electron image (the reference map). Middle: the AFM height overlaid on it. Right: the BSD-derived height of the same area. Axes are SEM coordinates in µm.*
 
 **Why this plot exists.** Every combined result (is this feature chemical or shape?, does BSD predict AFM height?) assumes the AFM is placed on the right spot of the SEM image. This plot lets you **see** that placement.
 
@@ -109,10 +104,9 @@ Left: SEM secondary-electron image (the reference map). Middle: the AFM height o
 
 ## 04 · AFM vs reference height: "Do two height measurements agree, and where don't they?"
 
-```{figure} ../AFM_test/afm_out_pipeline/brass/04_afm_minus_reference.png
-:width: 100%
-Left: AFM relief. Middle: BSD-derived relief (reference). Right: AFM minus reference. Same colour scale, in µm.
-```
+![04_afm_minus_reference](../AFM_test/afm_out_pipeline/brass/04_afm_minus_reference.png)
+
+*Left: AFM relief. Middle: BSD-derived relief (reference). Right: AFM minus reference. Same colour scale, in µm.*
 
 **Why this plot exists.** We have two independent views of the same height. Where they agree, we can trust both. Where they disagree, the **shape of the disagreement** says why.
 
@@ -133,9 +127,9 @@ Left: AFM relief. Middle: BSD-derived relief (reference). Right: AFM minus refer
 | Default + ECC refinement | 0.31 | 51.0 |
 | Saved + check offset (*reported, not applied*) | 0.90 | 19.1 |
 
-```{warning}
-Do **not** pick the placement with the best numbers. The offset was found with the same SEM-side channels this comparison uses, so a better r is expected and is not independent proof. Neither placement is independently validated.
-```
+> **Warning**
+>
+> Do **not** pick the placement with the best numbers. The offset was found with the same SEM-side channels this comparison uses, so a better r is expected and is not independent proof. Neither placement is independently validated.
 
 **What it cannot tell you.** Which map is "right". The reference here is itself an estimate, not a certified height standard.
 
@@ -143,10 +137,9 @@ Do **not** pick the placement with the best numbers. The offset was found with t
 
 ## 05 · Decision map: "What is each feature, and what should I measure next?" (main output)
 
-```{figure} ../AFM_test/afm_out_pipeline/brass/05_decision_map.png
-:width: 100%
-Every candidate drawn as a circle on the SEM image. Colour = conclusion, number = priority rank, yellow lines = AFM field.
-```
+![05_decision_map](../AFM_test/afm_out_pipeline/brass/05_decision_map.png)
+
+*Every candidate drawn as a circle on the SEM image. Colour = conclusion, number = priority rank, yellow lines = AFM field.*
 
 **Why this plot exists.** It is the **operator's summary**: one picture combining AFM relief, BSD composition and EDS chemistry into a conclusion and a recommended next step per feature.
 
@@ -180,10 +173,9 @@ Every candidate drawn as a circle on the SEM image. Colour = conclusion, number 
 
 ## 06 · Information tiles: "Where would a finer AFM scan add the most?"
 
-```{figure} ../AFM_test/afm_out_pipeline/brass/06_entropy_tiles.png
-:width: 100%
-Left: levelled AFM with the top-5 tiles numbered. Right: the scan cut into tiles, coloured by "excess entropy" (bits above noise).
-```
+![06_entropy_tiles](../AFM_test/afm_out_pipeline/brass/06_entropy_tiles.png)
+
+*Left: levelled AFM with the top-5 tiles numbered. Right: the scan cut into tiles, coloured by "excess entropy" (bits above noise).*
 
 **Why this plot exists.** AFM time is expensive. A rescan at higher resolution is only worth it where the surface carries **more detail than noise**.
 
@@ -210,10 +202,9 @@ The colour is the **difference**: the information that cannot be explained by no
 
 ## 07 · Height from the four BSD quadrants (Task 2): "Can the fast detector predict the slow measurement?"
 
-```{figure} ../AFM_test/afm_out_pipeline/brass/07_bsd_geometry.png
-:width: 100%
-Left: height predicted from the four backscatter quadrants (red = high, blue = low), black outline = AFM field, purple circles = "not enough data" candidates. Right: BSD-predicted vs AFM height, one dot per pixel.
-```
+![07_bsd_geometry](../AFM_test/afm_out_pipeline/brass/07_bsd_geometry.png)
+
+*Left: height predicted from the four backscatter quadrants (red = high, blue = low), black outline = AFM field, purple circles = "not enough data" candidates. Right: BSD-predicted vs AFM height, one dot per pixel.*
 
 **Why this plot exists.** The SEM's backscatter detector has four segments arranged around the beam, like **four lamps around an object**. A slope facing a segment looks brighter in it. Comparing the four images gives the tilt of the surface at each pixel, and adding up the tilts gives a height map in seconds. If this matched AFM, many slow AFM scans could be skipped.
 
@@ -224,14 +215,14 @@ Left: height predicted from the four backscatter quadrants (red = high, blue = l
 4. To test it honestly, the fit is made on **one half** of the AFM field and scored on the **other half** ("held-out"). The title shows both halves: **r = 0.54 / 0.72** (1.0 would be perfect).
 
 **Left panel: the predicted map.**
-- The **blue blob** is the pit, in the right place and with the right shape. ✅
-- The **red stripe** along its lower-right edge is a predicted hill that the AFM does not show. ⚠️
+- The **blue blob** is the pit, in the right place and with the right shape.
+- The **red stripe** along its lower-right edge is a predicted hill that the AFM does not show.
 
 **Right panel: the honesty test.** Each dot is one pixel. The x-axis is what BSD predicted and the y-axis is what AFM measured. A perfect prediction puts every dot on the **red 1:1 diagonal**.
 
 | What you see | What it means |
 |---|---|
-| A dense cluster at (0, 0) | Flat areas: both agree there is nothing there ✅ |
+| A dense cluster at (0, 0) | Flat areas: both agree there is nothing there |
 | Pit pixels reach about **−400 nm** in AFM but only about **−120 nm** in BSD | **Compression:** BSD sees the hole but thinks it is about 3× shallower |
 | A **vertical arm** (BSD ≈ 0, AFM deep) | Pixels where AFM sees the pit and BSD sees flat surface |
 | A **horizontal arm** (AFM ≈ 0, BSD negative) | Pixels where BSD sees the pit and AFM sees flat surface |
@@ -253,18 +244,17 @@ The two causes cannot be separated until the registration is independently verif
 | Polymer broad | −0.04 / −0.11 | No positive reconstruction |
 | Wire | not evaluated | No four-quadrant BSD |
 
-```{warning}
-The scatter plot uses **all overlapping pixels** (fit and test halves together), not held-out pixels only. Quote the held-out r from the title, not an impression of the scatter.
-```
+> **Warning**
+>
+> The scatter plot uses **all overlapping pixels** (fit and test halves together), not held-out pixels only. Quote the held-out r from the title, not an impression of the scatter.
 
 ---
 
 ## 08 · Top-feature profile: "How big is the main feature, in numbers?"
 
-```{figure} ../AFM_test/afm_out_pipeline/brass/08_top_feature_profile.png
-:width: 100%
-Left: levelled AFM with two profile lines through the strongest feature (red = across, cyan = along). Right: height along each line.
-```
+![08_top_feature_profile](../AFM_test/afm_out_pipeline/brass/08_top_feature_profile.png)
+
+*Left: levelled AFM with two profile lines through the strongest feature (red = across, cyan = along). Right: height along each line.*
 
 **Why this plot exists.** Colour maps are hard to quantify. A profile is like **cutting a cake and looking at the side**: it turns the strongest feature into numbers anyone can check (depth, width and wall shape).
 
@@ -286,10 +276,9 @@ Left: levelled AFM with two profile lines through the strongest feature (red = a
 
 ## 09 · Registration landmarks: "How far off might the AFM placement be?"
 
-```{figure} ../AFM_test/afm_out_pipeline/brass/09_registration_landmarks.png
-:width: 100%
-Left: SEM with arrows showing the leftover shift at each landmark (arrows ×5). Right: the same shifts as dots; (0, 0) = perfect.
-```
+![09_registration_landmarks](../AFM_test/afm_out_pipeline/brass/09_registration_landmarks.png)
+
+*Left: SEM with arrows showing the leftover shift at each landmark (arrows ×5). Right: the same shifts as dots; (0, 0) = perfect.*
 
 **Why this plot exists.** Most pipelines silently assume their alignment is correct. This plot **measures** how wrong it might be. Small, distinct details (scratch crossings, particles) called **landmarks** are found in both the AFM and the SEM-side map. Then, for each one, we ask: *how far is it from where the registration says it should be?*
 
@@ -316,9 +305,9 @@ Left: SEM with arrows showing the leftover shift at each landmark (arrows ×5). 
 
 **Why this matters.** Brass ROIs are only a few µm across. Shift the AFM by 1–2 µm and the same ROI covers a different patch of surface, so its height verdict can change. This is exactly why brass target 3's relief result changes between the two provisional placements, and why the joint chemistry-and-relief result is **reported as unresolved, not as a hit**.
 
-```{warning}
-The landmarks are matched against the same kind of SEM-side data used to find the offset. They show **consistency**, not independent validation. Settling the registration needs independent evidence, e.g. fiducial markers. Do not choose a placement because its residuals look smaller.
-```
+> **Warning**
+>
+> The landmarks are matched against the same kind of SEM-side data used to find the offset. They show **consistency**, not independent validation. Settling the registration needs independent evidence, e.g. fiducial markers. Do not choose a placement because its residuals look smaller.
 
 ---
 
