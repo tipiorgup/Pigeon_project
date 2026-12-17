@@ -10,8 +10,6 @@ region's contrast (composition, surface relief or both) and recommends the next 
 EDS acquisition, or skip. Every recommendation records its evidence and uncertainty. Pigeon issues no stage commands; a
 human decides.
 
-Team Pigeon · Machine Learning for Microscopy Hackathon 3 · Challenge "Find It, Measure It" (Quantum Design).
-
 **Full documentation: [pigeon-correlative-microscopy.readthedocs.io](https://pigeon-correlative-microscopy.readthedocs.io/en/latest/)**
 
 ## What it does
