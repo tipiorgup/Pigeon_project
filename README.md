@@ -7,7 +7,7 @@
 
 ## Try it without microscope data
 
-From the repository root, use Python 3.12 and a dedicated environment. On macOS or Linux run the following commands.
+From the repository root, use Python 3.12 and a dedicated environment. 
 
 ```bash
 python3 -m venv .venv
