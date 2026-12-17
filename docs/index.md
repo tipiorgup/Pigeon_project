@@ -11,29 +11,6 @@ Fast electron-microscopy signals (SE, BSD, EDS) are used to **find** relevant fe
 (composition vs. surface relief) and **recommend** where a detailed AFM or EDS measurement is most valuable —
 with the evidence and uncertainty behind every recommendation.
 
-## Highlights
-
-::::{grid} 2 2 4 4
-:gutter: 2
-
-:::{grid-item-card} 5 fields
-:text-align: center
-Brass, polymer (fine/broad), Nb₃Sn wire + 700 µm survey, one pipeline
-:::
-:::{grid-item-card} 1.5–5.2 nm
-:text-align: center
-Measured AFM noise floor; every decision expressed in σ
-:::
-:::{grid-item-card} r = 0.72
-:text-align: center
-Held-out BSD-quadrant → height prediction on brass
-:::
-:::{grid-item-card} 228 candidates
-:text-align: center
-Ranked, labelled, with next measurement & stability
-:::
-::::
-
 ## Explore
 
 ::::{grid} 1 2 2 3
