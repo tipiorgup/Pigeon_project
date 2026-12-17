@@ -2,6 +2,11 @@
 
 All numbers come from the committed run in `AFM_test/afm_out_pipeline/` (see its `REPORT.md`).
 
+```{admonition} New to these figures?
+:class: tip
+See {doc}`reading_the_plots` for a step-by-step, plain-language explanation of every plot (01–09): what it shows, how to read it, and what it cannot tell you.
+```
+
 ## Key numbers
 
 | | brass | polymer_fine | polymer_broad | wire_afm | wire survey |

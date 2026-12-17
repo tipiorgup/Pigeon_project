@@ -64,6 +64,11 @@ Scripts and modules and what each one does.
 :link-type: doc
 Figures and key numbers for every sample.
 :::
+:::{grid-item-card} How to read the plots
+:link: reading_the_plots
+:link-type: doc
+Plain-language guide to every figure: what it shows, how to read it, what it cannot tell you.
+:::
 :::{grid-item-card} Evidence and limits
 :link: PIGEON_EVIDENCE
 :link-type: doc
@@ -97,6 +102,7 @@ pipeline
 modules
 METHODS
 results
+reading_the_plots
 ```
 
 ```{toctree}
