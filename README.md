@@ -1,4 +1,4 @@
-<img src="pigeon.png" width="160" align="right">
+<img src="pigeon.png" width="160" align="left">
 
 # Pigeon · Find It, Measure It
 
@@ -12,7 +12,7 @@ human decides.
 
 Team Pigeon · Machine Learning for Microscopy Hackathon 3 · Challenge "Find It, Measure It" (Quantum Design).
 
-📖 **Full documentation: [pigeon-correlative-microscopy.readthedocs.io](https://pigeon-correlative-microscopy.readthedocs.io/en/latest/)**
+**Full documentation: [pigeon-correlative-microscopy.readthedocs.io](https://pigeon-correlative-microscopy.readthedocs.io/en/latest/)**
 
 ## What it does
 
