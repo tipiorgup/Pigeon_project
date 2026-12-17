@@ -120,7 +120,7 @@ def detect(maps, g, noise_um, thr_z, min_px, crop):
         lo, hi = np.percentile(h[near], [5, 95])
         cy, cx = ndi.center_of_mass(reg)
         rows.append(dict(x_um=g.x0 + cx * g.dx, y_um=g.y0 + cy * g.dy, value=hi - lo,
-                         confidence=1 - np.exp(-(hi - lo) / noise_um / 3), area_um2=reg.sum() * g.dx * g.dy, row_px=cy, col_px=cx))
+                         confidence=1 - np.exp(-(hi - lo) / noise_um / 3), area_um2=reg.sum() * abs(g.dx * g.dy), row_px=cy, col_px=cx))
     cols = ["x_um", "y_um", "value", "confidence", "area_um2", "row_px", "col_px"]
     df = pd.DataFrame(rows, columns=cols).sort_values("confidence", ascending=False).reset_index(drop=True)
     df.insert(0, "feature_id", np.arange(1, len(df) + 1))
@@ -226,8 +226,10 @@ def candidates(feats, zmaps, channels, ref, P, afm_T):
 def measure(c, afm_map, zmaps, ref, noise_um):
     """Threshold-free numbers: relief z, {channel: z}, inside the reference frame."""
     px, py = (c["x_sem_um"] - ref.x0) / ref.dx, (c["y_sem_um"] - ref.y0) / ref.dy
-    rp = int(np.ceil(c["radius_um"] / ref.dx)) + 1
-    y0, y1 = max(int(py) - rp, 0), min(int(py) + rp + 1, ref.ny); x0, x1 = max(int(px) - rp, 0), min(int(px) + rp + 1, ref.nx)
+    rx = int(np.ceil(c["radius_um"] / abs(ref.dx))) + 1
+    ry = int(np.ceil(c["radius_um"] / abs(ref.dy))) + 1
+    y0, y1 = max(int(py) - ry, 0), min(int(py) + ry + 1, ref.ny)
+    x0, x1 = max(int(px) - rx, 0), min(int(px) + rx + 1, ref.nx)
     rz_fb = c.get("relief_um", np.nan) / noise_um if noise_um else np.nan
     if not (x1 > x0 and y1 > y0):
         return rz_fb, {k: np.nan for k in zmaps}, False
@@ -316,8 +318,10 @@ def entropy_tiles(afm_lv, noise_img, noise_um, g, crop, T, ref, P):
                 continue
             yy, xx = np.mgrid[sl]
             H, rms = tile_entropy(afm_lv[sl], yy, xx); Hn, _ = tile_entropy(noise_img[sl], yy, xx)
-            xs, ys = px_to_ref_um(T, ref, r0 + tp / 2, c0 + tp / 2)
-            rows.append(dict(tile_row=i, tile_col=j, row_px=r0, col_px=c0, x_um=g.x0 + (c0 + tp / 2) * g.dx, y_um=g.y0 + (r0 + tp / 2) * g.dy,
+            rc = r0 + (tp - 1) / 2
+            cc = c0 + (tp - 1) / 2
+            xs, ys = px_to_ref_um(T, ref, rc, cc)
+            rows.append(dict(tile_row=i, tile_col=j, row_px=r0, col_px=c0, x_um=g.x0 + cc * g.dx, y_um=g.y0 + rc * g.dy,
                              x_sem_um=xs, y_sem_um=ys, rms_nm=rms * 1e3, H_bits=H, H_noise_bits=Hn))
     tiles = pd.DataFrame(rows)
     H0 = tiles.H_noise_bits.median()
@@ -369,8 +373,10 @@ def bsd_geometry(quads, afm_map, href, ref, P):
 
 def disk_relief(h, ref, x, y, r):
     px, py = (x - ref.x0) / ref.dx, (y - ref.y0) / ref.dy
-    rp = int(np.ceil(r / ref.dx)) + 1
-    y0, y1 = max(int(py) - rp, 0), min(int(py) + rp + 1, ref.ny); x0, x1 = max(int(px) - rp, 0), min(int(px) + rp + 1, ref.nx)
+    rx = int(np.ceil(r / abs(ref.dx))) + 1
+    ry = int(np.ceil(r / abs(ref.dy))) + 1
+    y0, y1 = max(int(py) - ry, 0), min(int(py) + ry + 1, ref.ny)
+    x0, x1 = max(int(px) - rx, 0), min(int(px) + rx + 1, ref.nx)
     if not (x1 > x0 and y1 > y0):
         return np.nan
     yy, xx = np.mgrid[y0:y1, x0:x1]
@@ -424,6 +430,55 @@ def lm_ncc(search, tmpl):
     return num / (np.sqrt(np.clip(s2 - s1 ** 2 / n, 1e-12, None)) * np.sqrt((t ** 2).sum()))
 
 
+
+def summarize_landmark_displacements(good, base_name):
+    good = good.copy()
+    good["shift_um"] = np.hypot(good.dx_um, good.dy_um)
+
+    grouped = good.groupby("registration")
+
+    good["centered_residual_um"] = np.hypot(
+        good.dx_um - grouped.dx_um.transform("median"),
+        good.dy_um - grouped.dy_um.transform("median")
+    )
+
+    summ = good.groupby("registration").agg(
+        n=("landmark", "nunique"),
+        median_dx_um=("dx_um", "median"),
+        median_dy_um=("dy_um", "median"),
+        median_error_um=("shift_um", "median"),
+        worst_um=("shift_um", "max"),
+        mean_ncc=("ncc", "mean"),
+        median_centered_residual_um=("centered_residual_um", "median"),
+        p95_centered_residual_um=("centered_residual_um", lambda x: np.percentile(x, 95))
+    )
+
+    summ["systematic_shift_um"] = np.hypot(
+        summ.median_dx_um, summ.median_dy_um
+    )
+
+    if base_name not in summ.index or summ.loc[base_name, "n"] < 3:
+        return summ, "inconclusive: fewer than three matched base landmarks"
+
+    row = summ.loc[base_name]
+    bias = float(row.systematic_shift_um)
+    scatter = float(row.median_centered_residual_um)
+
+    verdict = (
+        f"{base_name}: systematic displacement {bias:.3f} um; "
+        f"median centered scatter {scatter:.3f} um; "
+        f"n={int(row.n)}"
+    )
+
+    if bias > scatter:
+        verdict += "; systematic displacement exceeds centered scatter"
+    elif scatter > bias:
+        verdict += "; centered scatter exceeds systematic displacement"
+
+    verdict += "; descriptive only, not a calibrated uncertainty"
+    return summ, verdict
+
+
 def landmarks(reg_maps, base_name, href, ref, exclude_xy, P):
     dx, dy = ref.dx, ref.dy
     lm_ref = nan_gauss(href, 1.0) - nan_gauss(href, 30)
@@ -452,18 +507,8 @@ def landmarks(reg_maps, base_name, href, ref, exclude_xy, P):
                              dx_um=(j - Sx) * dx, dy_um=(i - Sx) * dy, at_search_edge=bool(i in (0, 2 * Sx) or j in (0, 2 * Sx))))
     lm = pd.DataFrame(rows, columns=["registration", "landmark", "x_sem_um", "y_sem_um", "ncc", "dx_um", "dy_um", "at_search_edge"])
     lm["shift_um"] = np.hypot(lm.dx_um, lm.dy_um)
-    good = lm[(lm.ncc >= P["lm_min_ncc"]) & ~lm.at_search_edge]
-    summ = good.groupby("registration").agg(n=("landmark", "size"), median_dx_um=("dx_um", "median"), median_dy_um=("dy_um", "median"),
-                                           median_error_um=("shift_um", "median"), worst_um=("shift_um", "max"), mean_ncc=("ncc", "mean"))
-    if len(summ) == 0 or summ.n.min() < 3:
-        verdict = "inconclusive: too few independent landmarks match"
-    else:
-        sys_shift = np.hypot(summ.median_dx_um, summ.median_dy_um); spread = summ.median_error_um.max()
-        diff = abs(summ.median_error_um.max() - summ.median_error_um.min())
-        if (sys_shift < 0.5 * summ.median_error_um).all() or diff < 0.2 * spread:
-            verdict = f"residuals scatter ~{spread:.1f} um in random directions: registration uncertainty ~ +/-{spread:.1f} um"
-        else:
-            best = summ.median_error_um.idxmin(); verdict = f"smaller landmark error: {best} ({summ.loc[best, 'median_error_um']:.2f} um)"
+    good = lm[(lm.ncc >= P["lm_min_ncc"]) & ~lm.at_search_edge].copy()
+    summ, verdict = summarize_landmark_displacements(good, base_name)
     return lm, good, summ, verdict
 
 
@@ -512,61 +557,303 @@ def match_register(afm_lv, target, ref, scales, hp_um=5.0, ds=2, crop_frac=0.1):
     return T, dict(match_ncc=float(v), match_scale=float(k), match_sign=int(sgn), match_prominence=float(z))
 
 
-def registration_check(afm_on_ref, channels, ref, search_um=5.0, hp_um=3.0, target_px_um=0.1):
-    """Independent check of the AFM placement: for each channel, NCC between high-passed AFM and the channel
-    at zero shift and at the best shift within +/- search_um. Returns a DataFrame (one row per channel)."""
-    ds = max(1, int(round(target_px_um / ref.dx))); px = ref.dx * ds
-    crop = lambda a: a[: (a.shape[0] // ds) * ds, : (a.shape[1] // ds) * ds].reshape(a.shape[0] // ds, ds, a.shape[1] // ds, ds).mean((1, 3))
-    A = crop(afm_on_ref); fin = np.isfinite(A)
+def _has_registration_contrast(a):
+    """Reject missing or numerically constant registration data."""
+    v = np.asarray(a, dtype=float)
+    v = v[np.isfinite(v)]
+
+    if v.size < 2:
+        return False
+
+    lo, hi = v.min(), v.max()
+    scale = max(abs(lo), abs(hi))
+
+    return bool(hi - lo > 64 * np.finfo(float).eps * scale)
+
+
+def registration_check(afm_on_ref, channels, ref,
+                       search_um=5.0, hp_um=3.0, target_px_um=0.1):
+    """Diagnostic NCC search with explicit information and edge checks."""
+    ds = max(1, int(round(target_px_um / abs(ref.dx))))
+    dx, dy = ref.dx * ds, ref.dy * ds
+    px = abs(dx)
+
+    def crop(a):
+        ny, nx = a.shape[0] // ds, a.shape[1] // ds
+        return a[:ny*ds, :nx*ds].reshape(
+            ny, ds, nx, ds
+        ).mean((1, 3))
+
+    A = crop(afm_on_ref)
+    fin = np.isfinite(A)
+
     if fin.sum() < 400:
         return pd.DataFrame()
-    rr, cc = np.nonzero(fin); r0, r1, c0, c1 = rr.min(), rr.max() + 1, cc.min(), cc.max() + 1
-    m = int(0.1 * min(r1 - r0, c1 - c0)); r0, r1, c0, c1 = r0 + m, r1 - m, c0 + m, c1 - m   # inner AFM box
-    R = int(round(search_um / px))
-    Ah = _hp(A, hp_um / px)[r0:r1, c0:c1]
+
+    rr, cc = np.nonzero(fin)
+    r0, r1 = rr.min(), rr.max() + 1
+    c0, c1 = cc.min(), cc.max() + 1
+
+    margin = int(0.1 * min(r1-r0, c1-c0))
+    r0, r1 = r0 + margin, r1 - margin
+    c0, c1 = c0 + margin, c1 - margin
+
+    Rx = int(round(search_um / abs(dx)))
+    Ry = int(round(search_um / abs(dy)))
+
+    template_ok = _has_registration_contrast(A[r0:r1, c0:c1])
+    Ah = _hp(A, hp_um / px)[r0:r1, c0:c1] if template_ok else None
+    template_ok = template_ok and _has_registration_contrast(Ah)
+
     rows = []
+
     for name, ch in channels.items():
-        Ch = _hp(crop(ch), hp_um / px)
-        y0, y1, x0, x1 = max(r0 - R, 0), min(r1 + R, Ch.shape[0]), max(c0 - R, 0), min(c1 + R, Ch.shape[1])
-        win = Ch[y0:y1, x0:x1]
-        if win.shape[0] < Ah.shape[0] or win.shape[1] < Ah.shape[1]:
+        raw = crop(ch)
+
+        y0 = max(r0-Ry, 0)
+        y1 = min(r1+Ry, raw.shape[0])
+        x0 = max(c0-Rx, 0)
+        x1 = min(c1+Rx, raw.shape[1])
+
+        clipped = (
+            y0 != r0-Ry or y1 != r1+Ry
+            or x0 != c0-Rx or x1 != c1+Rx
+        )
+
+        row = dict(
+            channel=name,
+            ncc_at_saved=np.nan,
+            ncc_best=np.nan,
+            prominence=np.nan,
+            best_shift_x_um=np.nan,
+            best_shift_y_um=np.nan,
+            sign=np.nan,
+            search_window_clipped=clipped,
+            peak_on_search_edge=False,
+            evidence_status="NO_INFORMATION"
+        )
+
+        if not template_ok:
+            rows.append(row)
             continue
+
+        if not _has_registration_contrast(raw[y0:y1, x0:x1]):
+            rows.append(row)
+            continue
+
+        Ch = _hp(raw, hp_um / px)
+        win = Ch[y0:y1, x0:x1]
+
+        if (
+            win.shape[0] < Ah.shape[0]
+            or win.shape[1] < Ah.shape[1]
+        ):
+            row["evidence_status"] = "INSUFFICIENT_SUPPORT"
+            rows.append(row)
+            continue
+
+        if not _has_registration_contrast(win):
+            rows.append(row)
+            continue
+
         best = None
-        for sgn in (1, -1):
-            mm = _ncc_map(win, sgn * Ah); v, (i, j), z = _prominence(mm)
-            zi, zj = r0 - y0, c0 - x0
-            v0 = mm[zi, zj] if (0 <= zi < mm.shape[0] and 0 <= zj < mm.shape[1]) else np.nan
+
+        for sign in (1, -1):
+            mm = _ncc_map(win, sign * Ah)
+
+            if (
+                not np.isfinite(mm).all()
+                or not _has_registration_contrast(mm)
+            ):
+                continue
+
+            v, (i, j), z = _prominence(mm)
+            zi, zj = r0-y0, c0-x0
+
+            v0 = (
+                mm[zi, zj]
+                if 0 <= zi < mm.shape[0]
+                and 0 <= zj < mm.shape[1]
+                else np.nan
+            )
+
+            edge = (
+                i == 0 or j == 0
+                or i == mm.shape[0]-1
+                or j == mm.shape[1]-1
+            )
+
             if best is None or v > best[0]:
-                best = (v, z, (j - zj) * px, (i - zi) * px, v0, sgn)
-        v, z, sx, sy, v0, sgn = best
-        rows.append(dict(channel=name, ncc_at_saved=round(float(v0), 3), ncc_best=round(float(v), 3), prominence=round(float(z), 1),
-                         best_shift_x_um=round(float(sx), 2), best_shift_y_um=round(float(sy), 2), sign=sgn))
+                best = (
+                    v, z, (j-zj)*dx, (i-zi)*dy,
+                    v0, sign, edge
+                )
+
+        if best is not None:
+            v, z, sx, sy, v0, sign, edge = best
+
+            row.update(
+                ncc_at_saved=round(float(v0), 3),
+                ncc_best=round(float(v), 3),
+                prominence=round(float(z), 1),
+                best_shift_x_um=round(float(sx), 2),
+                best_shift_y_um=round(float(sy), 2),
+                sign=sign,
+                peak_on_search_edge=edge,
+                evidence_status="EDGE_LIMITED" if edge else "CANDIDATE"
+            )
+
+        rows.append(row)
+
     return pd.DataFrame(rows)
 
 
-def consensus_offset(chk, exclude_prefix=None, prom_min=5.0):
-    """Median best shift over channels that match clearly (excluding channels used to place the AFM)."""
-    if chk is None or not len(chk):
-        return None
-    c_ = chk if not exclude_prefix else chk[~chk.channel.str.startswith(exclude_prefix)]
-    c_ = c_[c_.prominence >= prom_min]
-    if not len(c_):
-        return None
-    return float(c_.best_shift_x_um.median()), float(c_.best_shift_y_um.median()), list(c_.channel)
+def _usable_registration_rows(chk, prom_min):
+    """Filter out explicitly invalid registration evidence."""
+    usable = (
+        np.isfinite(chk.prominence)
+        & np.isfinite(chk.ncc_best)
+        & np.isfinite(chk.best_shift_x_um)
+        & np.isfinite(chk.best_shift_y_um)
+        & (chk.prominence >= prom_min)
+    )
+
+    if "evidence_status" in chk.columns:
+        usable &= chk.evidence_status.eq("CANDIDATE")
+
+    return chk[usable]
 
 
-def registration_flag(chk, prom_min=6.0, shift_tol_um=1.0, exclude_prefix=None):
+REGISTRATION_POLICY = "provisional-family-consensus-v1"
+
+
+def _registration_family(channel):
+    name = str(channel).strip().upper()
+
+    if name.startswith("BSD"):
+        return "BSD"
+    if name.startswith("EDS"):
+        return "EDS"
+    if name.startswith("SEM SE"):
+        return "SE"
+
+    return "UNKNOWN"
+
+
+def _registration_decision(chk, prom_min=6.0,
+                           shift_tol_um=1.0,
+                           exclude_prefix=None,
+                           agreement_tol_um=1.0):
+    """Provisional corroboration policy, not metrological verification."""
+
     if chk is None or not len(chk):
-        return "unchecked", "no overlapping reference channel"
+        return "unchecked", "No overlapping reference channel", None
+
     if exclude_prefix:
         chk = chk[~chk.channel.str.startswith(exclude_prefix)]
-        if not len(chk):
-            return "unchecked", f"only {exclude_prefix} channels overlap, and they were used to place the AFM"
-    good = chk[chk.prominence >= prom_min]
+
+    if not len(chk):
+        return "unchecked", "No eligible channels after fit-channel exclusion", None
+
+    good = _usable_registration_rows(chk, prom_min).copy()
+    good["family"] = good.channel.map(_registration_family)
+    good = good[good.family != "UNKNOWN"]
+
     if not len(good):
-        return "UNVERIFIED", f"no channel matches the AFM clearly (best prominence {chk.prominence.max():.1f} < {prom_min})"
-    b = good.sort_values("ncc_best", ascending=False).iloc[0]
-    shift = np.hypot(b.best_shift_x_um, b.best_shift_y_um)
-    if shift <= shift_tol_um:
-        return "verified", f"{b.channel} matches at the saved position (NCC {b.ncc_best}, prominence {b.prominence}, residual {shift:.2f} um)"
-    return "OFFSET", f"{b.channel} matches best {shift:.1f} um away (dx {b.best_shift_x_um}, dy {b.best_shift_y_um} um; NCC {b.ncc_best} vs {b.ncc_at_saved} at saved position)"
+        return (
+            "UNVERIFIED",
+            "No eligible registration evidence from recognized detector families",
+            None
+        )
+
+    if good.channel.duplicated().any():
+        return "UNVERIFIED", "Duplicate channel evidence", None
+
+    good = good.sort_values("channel").reset_index(drop=True)
+
+    positions = good[
+        ["best_shift_x_um", "best_shift_y_um"]
+    ].to_numpy(dtype=float)
+
+    families = sorted(good.family.unique())
+    names = list(good.channel)
+
+    delta = positions[:, None, :] - positions[None, :, :]
+    distances = np.linalg.norm(delta, axis=2)
+    disagreement = float(distances.max())
+
+    detail = (
+        f"channels: {', '.join(names)}; "
+        f"families: {', '.join(families)}; "
+        f"maximum disagreement {disagreement:.3f} um"
+    )
+
+    if disagreement > agreement_tol_um:
+        return "CONFLICT", detail, None
+
+    if len(families) < 2:
+        return (
+            "UNVERIFIED",
+            "Single detector family; hypothesis only; " + detail,
+            None
+        )
+
+    residuals = np.linalg.norm(positions, axis=1)
+
+    if np.max(residuals) <= shift_tol_um:
+        return (
+            "CONSISTENT",
+            "Provisional agreement near saved position; " + detail,
+            None
+        )
+
+    if np.min(residuals) <= shift_tol_um:
+        return (
+            "UNVERIFIED",
+            "Candidates straddle the displacement threshold; " + detail,
+            None
+        )
+
+    # Select an observed displacement using a family-weighted medoid.
+    # Multiple correlated channels from one detector family do not
+    # receive more total weight simply because there are more of them.
+    counts = good.family.value_counts()
+    weights = good.family.map(lambda f: 1.0 / counts[f]).to_numpy()
+
+    medoid = int(np.argmin(distances @ weights))
+    sx, sy = positions[medoid]
+
+    offset = (float(sx), float(sy), names)
+
+    return (
+        "OFFSET",
+        f"Proposed shift ({sx:.3f}, {sy:.3f}) um; "
+        "human review required; " + detail,
+        offset
+    )
+
+
+def consensus_offset(chk, exclude_prefix=None, prom_min=6.0,
+                     agreement_tol_um=1.0, shift_tol_um=1.0):
+    """Return a provisional offset only if detector families agree."""
+
+    return _registration_decision(
+        chk, prom_min=prom_min,
+        shift_tol_um=shift_tol_um,
+        exclude_prefix=exclude_prefix,
+        agreement_tol_um=agreement_tol_um
+    )[2]
+
+
+def registration_flag(chk, prom_min=6.0, shift_tol_um=1.0,
+                      exclude_prefix=None, agreement_tol_um=1.0):
+    """Report diagnostic agreement, not certified alignment."""
+
+    status, detail, _ = _registration_decision(
+        chk, prom_min=prom_min,
+        shift_tol_um=shift_tol_um,
+        exclude_prefix=exclude_prefix,
+        agreement_tol_um=agreement_tol_um
+    )
+
+    return status, detail

@@ -17,6 +17,71 @@ def _log(msg):
     print(f"  {msg}", flush=True)
 
 
+
+def registration_evidence_provenance(cfg):
+    reg = cfg.get("registration", {})
+    method = reg.get("method", "unknown")
+    has_afm = bool(cfg.get("afm_trace"))
+
+    fit = [reg["target"]] if method == "match" else []
+    families = {C._registration_family(c) for c in fit}
+    families.discard("UNKNOWN")
+
+    channels = [("SEM SE", False)]
+
+    href = cfg.get("height_ref")
+    if href:
+        channels.append((href["label"], False))
+
+    channels += [
+        (ch["name"], ch.get("same_scan_as_afm", False))
+        for ch in cfg.get("material", [])
+    ]
+
+    roles = {}
+
+    for name, same_scan in channels:
+        family = C._registration_family(name)
+
+        if not has_afm:
+            role = "NO_AFM"
+        elif name in fit:
+            role = "FIT_CHANNEL"
+        elif family in families:
+            role = "FIT_FAMILY"
+        elif same_scan:
+            role = "SAME_AFM_SCAN"
+        elif method == "package_json":
+            role = "PACKAGE_FIT_UNKNOWN"
+        else:
+            role = "CORROBORATION_CANDIDATE"
+
+        eligible = (
+            has_afm
+            and family != "UNKNOWN"
+            and role in (
+                "PACKAGE_FIT_UNKNOWN",
+                "CORROBORATION_CANDIDATE"
+            )
+        )
+
+        roles[name] = dict(
+            family=family,
+            role=role,
+            corroboration_eligible=eligible,
+            independent_validation_established=False
+        )
+
+    return dict(
+        method=method,
+        has_afm=has_afm,
+        fit_channels=fit,
+        fit_provenance_known=has_afm and method in ("stage", "match"),
+        independent_validation_established=False,
+        channels=roles
+    )
+
+
 def run_field(name, cfg, root, out, fast=False):
     t0 = time.time()
     P = {**DEFAULTS, **cfg.get("params", {})}
@@ -100,7 +165,17 @@ def run_field(name, cfg, root, out, fast=False):
         for ch in cfg.get("material", []):
             if not ch.get("same_scan_as_afm"): chk_ch[ch["name"]] = raw_maps[ch["name"]]
         chk = C.registration_check(afm_on_ref, chk_ch, ref)
-        if len(chk): chk.to_csv(od / "registration_check.csv", index=False)
+        if len(chk):
+            roles = registration_evidence_provenance(cfg)["channels"]
+            chk["evidence_role"] = chk.channel.map(
+                lambda name: roles.get(name, {}).get("role", "UNDECLARED")
+            )
+            chk["corroboration_eligible"] = chk.channel.map(
+                lambda name: roles.get(name, {}).get("corroboration_eligible", False)
+            )
+            chk.to_csv(od / "registration_check.csv", index=False)
+            chk = chk[chk.corroboration_eligible].copy()
+        S["registration_policy"] = C.REGISTRATION_POLICY
         S["registration_flag"], S["registration_detail"] = C.registration_flag(chk, exclude_prefix=excl)
         off = C.consensus_offset(chk, exclude_prefix=excl)
         saved_map = afm_on_ref
@@ -108,16 +183,9 @@ def run_field(name, cfg, root, out, fast=False):
             S["check_offset_um"] = f"{off[0]:.2f}, {off[1]:.2f} (from {', '.join(off[2])})"
             T_off = (T[0], T[1], T[2] + off[0] / ref.dx, T[3] + off[1] / ref.dy)
             shifted = C.to_grid(afm_lv, T_off, ref_img.shape)
-            if P.get("apply_found_offset"):
-                T, afm_on_ref = T_off, shifted
-                feats["x_sem_um"] += off[0]; feats["y_sem_um"] += off[1]
-                feats.drop(columns=["row_px", "col_px"]).to_csv(od / "features.csv", index=False)
-                S["registration"] = f"{S['registration']} + check offset"
-                reg_maps["saved registration"] = saved_map
-            else:
-                reg_maps["saved + check offset (not applied)"] = shifted
+            reg_maps["saved + check offset (not applied)"] = shifted
         _log(f"registration check: {S['registration_flag']} - {S['registration_detail']}"
-             + (f" | consensus offset {S['check_offset_um']} um, {'applied' if P.get('apply_found_offset') else 'reported only'}" if 'check_offset_um' in S else ""))
+             + (f" | consensus offset {S['check_offset_um']} um, reported only" if 'check_offset_um' in S else ""))
         reg_maps = {base_name: afm_on_ref, **reg_maps}
         if href is not None:
             s_px = P["compare_res_um"] / ref.dx / 2
@@ -146,8 +214,19 @@ def run_field(name, cfg, root, out, fast=False):
             _log(f"AFM vs {cfg['height_ref']['label']}: r {S['r_vs_ref']}, RMSE {S['rmse_vs_ref_nm']} nm (r range {S['r_range']})")
             R.difference_fig(diff_a, diff_b, cfg["height_ref"]["label"], ref, od / "04_afm_minus_reference.png")
         if P["refine_ecc"] and "registration + ECC" in reg_maps:
-            base_name = "registration + ECC"; afm_on_ref = reg_maps[base_name]
+            _log("ECC refinement retained as a diagnostic only")
         R.alignment_fig(ref_img, ref, afm_on_ref, href, (cfg.get("height_ref") or {}).get("label", ""), od / "03_alignment.png")
+
+    provenance = registration_evidence_provenance(cfg)
+    provenance["registration_policy"] = C.REGISTRATION_POLICY
+
+    S["registration_fit_channels"] = ", ".join(provenance["fit_channels"])
+    S["fit_provenance_known"] = provenance["fit_provenance_known"]
+    S["independent_registration_validated"] = False
+
+    (od / "registration_provenance.json").write_text(
+        json.dumps(provenance, indent=2)
+    )
 
     # ---- material channels: z-maps on the reference grid
     zmaps = {ch["name"]: C.material_z(raw_maps[ch["name"]], ref, ch, P) for ch in cfg.get("material", [])}
@@ -187,6 +266,10 @@ def run_field(name, cfg, root, out, fast=False):
         _log(f"BSD geometry: held-out r {S['bsd_geom_heldout_r']}, gain spread {S['bsd_geom_gain_spread']}x")
         R.bsd_geometry_fig(h_bsd, refh, okb, ref, afm_on_ref, dec[nd], S["bsd_geom_heldout_r"], od / "07_bsd_geometry.png")
     if len(dec):
+        dec["registration_fit_channels"] = S["registration_fit_channels"]
+        dec["registration_fit_provenance_known"] = S["fit_provenance_known"]
+        dec["independent_registration_validated"] = False
+        dec["registration_evidence_roles"] = json.dumps(provenance["channels"])
         dec.to_csv(od / "decision_table.csv", index=False)
         R.decision_fig(ref_img, ref, afm_on_ref, dec, f"{name}: conclusion per candidate (numbers = rank)", od / "05_decision_map.png")
 
@@ -206,13 +289,15 @@ def run_field(name, cfg, root, out, fast=False):
         if href is not None and not fast:
             ex = (feats.iloc[0].x_sem_um, feats.iloc[0].y_sem_um) if len(feats) else None
             lm, good, summ, verdict = C.landmarks(reg_maps, "registration", href, ref, ex, P)
-            lm.to_csv(od / "registration_landmarks.csv", index=False); S["landmark_verdict"] = verdict
+            lm.to_csv(od / "registration_landmarks.csv", index=False)
+            summ.to_csv(od / "registration_landmark_summary.csv")
+            S["landmark_verdict"] = verdict
             _log(f"landmarks: {verdict}")
             R.landmarks_fig(ref_img, ref, reg_maps["registration"], good, od / "09_registration_landmarks.png")
         ex_dir = od / "exports"; ex_dir.mkdir(exist_ok=True)
         np.save(ex_dir / "afm_levelled_um.npy", afm_lv.astype(np.float32)); Image.fromarray(afm_lv.astype(np.float32)).save(ex_dir / "afm_levelled_um.tif")
         np.save(ex_dir / "afm_on_ref_grid_um.npy", afm_on_ref.astype(np.float32)); np.save(ex_dir / "afm_valid_mask_on_ref.npy", np.isfinite(afm_on_ref))
-        (ex_dir / "registration.json").write_text(json.dumps(dict(field=name, units="um", method=cfg["registration"]["method"], final=base_name,
+        (ex_dir / "registration.json").write_text(json.dumps(dict(provenance=provenance, field=name, units="um", method=cfg["registration"]["method"], final=base_name,
             transform=dict(formula="ref_px = scale * afm_px + translation", scale_xy=[float(T[0]), float(T[1])], translation_xy=[float(T[2]), float(T[3])]),
             afm_grid=g_afm.as_dict(), ref_grid=ref.as_dict(), crop_top_rows=int(crop), noise_um=float(noise_um)), indent=1))
     S["runtime_s"] = round(time.time() - t0, 1)

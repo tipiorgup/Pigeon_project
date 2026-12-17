@@ -5,7 +5,7 @@ The root is the folder that contains the unzipped FusionScope dataset folders (a
 such as .../data/Brass are found automatically).
 
 Examples:
-    export PIGEON_DATA=/path/to/datasets                 # Windows: set PIGEON_DATA=C:\path\to\datasets
+    export PIGEON_DATA=/path/to/datasets                 # Windows: set PIGEON_DATA=C:/path/to/datasets
     python src/run_afm.py                                # all fields
     python src/run_afm.py --fields brass polymer_fine    # some fields
     python src/run_afm.py --fast                         # skip BSD geometry and landmarks
@@ -67,12 +67,7 @@ def write_report(summary, path):
                   ("n_features", "n_candidates", "n_stable", "n_uncertain", "n_tiles") and not pd.isna(v)}
         if counts:
             L.append(f"- **{r['field']}**: " + ", ".join(f"{k} {v}" for k, v in counts.items()))
-    L += ["", "## How to read the flags", "",
-          "- **verified**: at least one SEM-side channel (SE, BSD height/composition, EDS) matches the AFM clearly at the saved position (within 1 um).",
-          "- **OFFSET**: a channel matches clearly, but at a shifted position; AFM-to-SEM results for this field are shifted by that amount.",
-          "- **UNVERIFIED**: no channel matches the AFM clearly; anything that combines AFM with SEM/BSD/EDS for this field (overlay, AFM-vs-BSD r, material calls) is not trustworthy.",
-          "- **consensus offset**: median shift of the SEM-side channels that match clearly. `r range` in the key numbers covers the saved and the offset registration.",
-          "- AFM-only results (noise, features, information map, top-feature profile) do not depend on registration.", ""]
+    L += ['', '## How to read the flags', '', '- CONSISTENT: provisional agreement near the saved position.', '- OFFSET: proposed displacement requiring review; not automatically applied.', '- CONFLICT: eligible channels disagree; no consensus correction.', '- UNVERIFIED: insufficient or ambiguous registration evidence.', '- Consensus is not metrological certification.', '- Screening thresholds: prominence 6 and agreement tolerance 1 um.', '']
     path.write_text("\n".join(L), encoding="utf-8")
     print(f"report: {path.resolve()}")
 

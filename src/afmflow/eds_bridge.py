@@ -16,6 +16,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+from scipy.sparse import csr_matrix
 
 from .io import Grid
 
@@ -57,44 +58,124 @@ def _edges(c):
     return np.concatenate([[c[0] - (mid[0] - c[0])], mid, [c[-1] + (c[-1] - mid[-1])]])
 
 
-def _index_ranges(edges_um, start, step, n):
-    """For each cell [edge_i, edge_i+1) return [lo, hi) index range on a ref axis (pixel centres start + i*step)."""
-    lo_um, hi_um = np.minimum(edges_um[:-1], edges_um[1:]), np.maximum(edges_um[:-1], edges_um[1:])
-    if step > 0:
-        lo = np.ceil((lo_um - start) / step); hi = np.ceil((hi_um - start) / step)
-    else:  # descending ref axis: index grows as coordinate falls
-        lo = np.ceil((hi_um - start) / step); hi = np.ceil((lo_um - start) / step)
-    expected = (hi_um - lo_um) / abs(step)          # pixels the full cell would contain
-    return np.clip(lo, 0, n).astype(int), np.clip(hi, 0, n).astype(int), expected
+def _overlap_weights(edges, start, step, n):
+    """Sparse matrix of overlap fractions along one physical axis."""
+    if not np.isfinite(start) or not np.isfinite(step):
+        raise ValueError("Nonfinite reference geometry")
+    if step == 0 or n < 1:
+        raise ValueError("Invalid reference grid")
+
+    edges = np.asarray(edges, dtype=float)
+
+    if not np.all(np.isfinite(edges)):
+        raise ValueError("Nonfinite EDS cell edges")
+
+    diffs = np.diff(edges)
+    if not (np.all(diffs > 0) or np.all(diffs < 0)):
+        raise ValueError("EDS cell edges must be strictly monotonic")
+
+    ref_edges = start + (np.arange(n + 1) - 0.5) * step
+
+    if step < 0:
+        ref_edges = ref_edges[::-1]
+
+    rows, cols, weights = [], [], []
+
+    for k in range(len(edges) - 1):
+        lo, hi = sorted((edges[k], edges[k + 1]))
+        width = hi - lo
+
+        i0 = max(
+            0, np.searchsorted(ref_edges, lo, side="right") - 1
+        )
+        i1 = min(
+            n, np.searchsorted(ref_edges, hi, side="left")
+        )
+
+        for i in range(i0, i1):
+            overlap = max(
+                0.0,
+                min(hi, ref_edges[i + 1])
+                - max(lo, ref_edges[i])
+            )
+            if overlap > 0:
+                rows.append(k)
+                cols.append(i if step > 0 else n - 1 - i)
+                weights.append(overlap / width)
+
+    return csr_matrix(
+        (weights, (rows, cols)),
+        shape=(len(edges) - 1, n)
+    )
 
 
-def afm_to_eds_grid(h, m, g, eds, shape, unit_scale=1.0, afm_offset_um=(0.0, 0.0), min_coverage=0.8):
-    """Block-average AFM height (ref grid) into each native EDS cell.
+def afm_to_eds_grid(h, m, g, eds, shape, unit_scale=1.0,
+                    afm_offset_um=(0.0, 0.0), min_coverage=0.8):
+    """Area-weighted AFM height on the EDS grid.
 
-    unit_scale     multiply EDS stage coordinates by this to get um (1.0 if 03B stage units are um)
-    afm_offset_um  shift added to AFM positions, e.g. the registration-check consensus offset if you decide to apply it
+    Treat each AFM sample as constant over its rectangular
+    pixel footprint. Coverage is valid overlap divided by
+    the complete EDS cell area, including areas outside AFM.
     """
-    ny, nx = shape
-    ox, oy = afm_offset_um
-    xe = _edges(eds["x_stage_sem_frame"] * unit_scale) - ox   # move EDS cells into the un-shifted AFM frame
-    ye = _edges(eds["y_stage_sem_frame"] * unit_scale) - oy
-    xlo, xhi, xexp = _index_ranges(xe, g.x0, g.dx, g.nx)
-    ylo, yhi, yexp = _index_ranges(ye, g.y0, g.dy, g.ny)
+    h = np.asarray(h, dtype=float)
+    m = np.asarray(m, dtype=bool)
 
+    if h.shape != (g.ny, g.nx) or m.shape != h.shape:
+        raise ValueError("AFM height/mask shape mismatch")
+
+    if not np.isfinite(unit_scale) or unit_scale <= 0:
+        raise ValueError("unit_scale must be finite and positive")
+
+    if not np.isfinite(min_coverage) or not 0 <= min_coverage <= 1:
+        raise ValueError("min_coverage must be between zero and one")
+
+    ox, oy = afm_offset_um
+    if not np.all(np.isfinite([ox, oy])):
+        raise ValueError("Nonfinite AFM offset")
+
+    ny, nx = shape
+
+    xs = np.asarray(eds["x_stage_sem_frame"], dtype=float)
+    ys = np.asarray(eds["y_stage_sem_frame"], dtype=float)
+
+    if xs.shape != (nx,) or ys.shape != (ny,):
+        raise ValueError("EDS coordinate shape mismatch")
+
+    for axis in (xs, ys):
+        d = np.diff(axis)
+        if not (np.all(d > 0) or np.all(d < 0)):
+            raise ValueError("EDS centres must be strictly monotonic")
+
+    xe = _edges(xs * unit_scale) - ox
+    ye = _edges(ys * unit_scale) - oy
+
+    wx = _overlap_weights(xe, g.x0, g.dx, g.nx)
+    wy = _overlap_weights(ye, g.y0, g.dy, g.ny)
+
+    m = m & np.isfinite(h)
     hz = np.where(m, h, 0.0)
-    # summed-area tables -> O(1) sum per cell
-    S = np.pad(hz.cumsum(0).cumsum(1), ((1, 0), (1, 0)))
-    C = np.pad(m.astype(float).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
-    Y0, X0 = np.meshgrid(ylo, xlo, indexing="ij"); Y1, X1 = np.meshgrid(yhi, xhi, indexing="ij")
-    box = lambda T: T[Y1, X1] - T[Y0, X1] - T[Y1, X0] + T[Y0, X0]
-    s, n = box(S), box(C)
-    coverage = n / np.maximum(np.outer(yexp, xexp), 1e-12)
-    with np.errstate(invalid="ignore", divide="ignore"):
-        height = np.where(n > 0, s / n, np.nan)
-    valid = (coverage >= min_coverage) & np.isfinite(height)
+
+    def project(values):
+        return (wx @ (wy @ values).T).T
+
+    coverage = np.clip(project(m.astype(float)), 0.0, 1.0)
+    weighted_height = project(hz)
+
+    height = np.full((ny, nx), np.nan)
+    np.divide(
+        weighted_height, coverage,
+        out=height, where=coverage > 0
+    )
+
+    valid = (
+        (coverage >= min_coverage - 1e-12)
+        & (coverage > 0)
+        & np.isfinite(height)
+    )
+
     height = np.where(valid, height, np.nan)
-    assert height.shape == valid.shape == (ny, nx)
-    return height, valid, np.clip(coverage, 0, 1)
+
+    return height, valid, coverage
 
 
 def locate(eds, x_um, y_um, unit_scale=1.0):
