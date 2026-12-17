@@ -13,9 +13,9 @@ Two pipelines share a common SEM-µm coordinate frame:
  AFM        ─►│ features → BSD-quadrant height model → decision (shape/composition/…) │    REPORT.md, figures
               └───────────────────────────────┬────────────────────────────────────────┘
                                               │ export_afm_to_eds.py  (AFM height → native EDS cells)
-              ┌───────────────────────────────▼──── EDS pipeline (EDS/ notebooks) ─────┐
- EDS cube ──► │ 01 explore → 02 Kα maps + GMM phases → 03/03B registration →           │──► measurement plan
-              │ 04 spatially validated ML → 05 intelligent measurement planning        │
+              ┌───────────────────────────────▼──── EDS processing (brass) ───────────┐
+ EDS cube ──► │ data checks → Kα maps + GMM phases → EDS↔SEM registration →           │──► measurement plan
+              │ spatially validated ML → EDS-informed measurement planning            │
               └───────────────────────────────┬────────────────────────────────────────┘
                                               │ run_brass_preview.py
                                               ▼
@@ -149,15 +149,13 @@ Parameters live in `config.DEFAULTS` and can be overridden per field with `param
 
 `run_afm.py` also writes `REPORT.md` and `summary_all_fields.csv` across fields.
 
-## EDS pipeline (brass notebooks)
+## EDS processing (brass)
 
-| Notebook | Purpose |
-|---|---|
-| 01 | Dataset exploration and validation |
-| 02 | Background-subtracted Kα maps, Cu ratio, GMM phase segmentation, low-yield mask |
-| 03 / 03B | Multimodal registration and landmark-based correction |
-| 04 | Correlative ML with spatial cross-validation (AFM is evidence, not a predictor) |
-| 05 | Measurement planning: EDS-informed and survey-only plans |
+1. **Data checks:** spectra, maps and scan geometry are validated.
+2. **Peak extraction and phases:** background-subtracted Kα maps, Cu ratio, GMM phase segmentation and a low-yield mask.
+3. **EDS ↔ SEM registration:** nominal scan rectangles, then a landmark-fitted translation with an acceptance gate.
+4. **Correlative ML:** a survey model predicts EDS classes from fast SE/BSD signals, scored with spatial cross-validation (AFM is evidence, not a predictor).
+5. **Measurement planning:** EDS-informed and survey-only plans.
 
 `eds_bridge.afm_to_eds_grid` (via `export_afm_to_eds.py`) averages AFM height into native EDS cells by area overlap
 and stores a coverage mask; it adds no chemical resolution.
@@ -210,7 +208,7 @@ Output of `run_measurement_benchmark.py`: joint target hits (Cu-higher EDS **and
 
 :::{tab-item} 1 · Explain the contrast
 Each candidate is scored on AFM relief (in noise σ), BSD composition z and EDS z, and labelled *shape*,
-*composition*, *mixed* or *flat/hidden*. Code: `core.DECISION`, `core.decision_table`, `EDS/02`.
+*composition*, *mixed* or *flat/hidden*. Code: `core.DECISION`, `core.decision_table`.
 :::
 
 :::{tab-item} 2 · Surface from BSD
@@ -220,7 +218,7 @@ Code: `core.bsd_geometry`.
 
 :::{tab-item} 3 · Recommend measurements
 Ranked candidates with `next_measurement`, confidence and supporting channels; frozen request plans; replay and
-benchmark. Output: `decision_table.csv`, `EDS/05`, `results/request`.
+benchmark. Output: `decision_table.csv`, `results/request`.
 :::
 
 :::{tab-item} 4 · Transfer

@@ -5,8 +5,8 @@
 | Script | What it does | Main inputs → outputs |
 |---|---|---|
 | `run_afm.py` | Runs the AFM correlative pipeline on one or more fields | `PIGEON_DATA` → `<out>/<field>/`, `REPORT.md` |
-| `export_afm_to_eds.py` | Puts AFM height from one field onto the native EDS grid for notebooks 04/05 | AFM field + 03B NPZ → `Brass_team_inputs/` |
-| `run_brass_preview.py` | End-to-end brass run: EDS checkpoint, AFM, two AFM placements, executed 04/05 copies, unified map, manifest | raw data or checkpoint → `results/brass` |
+| `export_afm_to_eds.py` | Puts AFM height from one field onto the native EDS grid | AFM field + EDS registration NPZ → `Brass_team_inputs/` |
+| `run_brass_preview.py` | End-to-end brass run: EDS checkpoint, AFM, two AFM placements, EDS-informed plans, unified map, manifest | raw data or checkpoint → `results/brass` |
 | `run_request_planner.py` | Turns a supported request into a frozen ROI plan, optionally revealed afterwards | brass run → `results/request` |
 | `report_eds_evidence.py` | EDS-only evidence for each planned ROI, independent of AFM coverage | brass run + plan → CSV |
 | `run_adaptive_replay.py` | Budgeted conditional replay of the frozen plan | plan → `results/replay` |
@@ -38,7 +38,6 @@ reference pixels as `ref_px = s · afm_px + t`.
 
 | Path | Content |
 |---|---|
-| `EDS/` | Brass EDS notebooks 01–05 (+ AFM-offset preview variants) |
 | `examples/synthetic_demo.py` | Data-free planning example |
 | `tests/` | Unit, contract and (marked `data`) field tests |
 | `AFM_test/afm_out_pipeline/` | Committed example output for all fields |

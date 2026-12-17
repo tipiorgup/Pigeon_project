@@ -24,29 +24,12 @@ python src/run_afm.py --out afm_out_pipeline        # all five fields -> REPORT.
 
 Output: `<out>/REPORT.md`, `<out>/summary_all_fields.csv`, and one folder per field (described in {doc}`pipeline`).
 
-## 2. EDS notebooks (brass) — `EDS/`
+## 2. Brass end-to-end preview — `src/run_brass_preview.py`
 
-Run in order: `01 → 02 → 03 → 03B → 04 → 05`. Set `ROOT` in each notebook to the brass package folder that
-contains `data/`. Intermediate files go to `$EDS_ROOT/results/`.
-
-To feed measured AFM height into notebooks 04/05, run this **after 03B and before 04**:
+Runs AFM + EDS together in a new folder and never overwrites existing results.
 
 ```bash
-python src/export_afm_to_eds.py \
-  --afm-field afm_out_pipeline/brass \
-  --eds-03b  "$EDS_ROOT/results/Brass_registration_03B/multimodal_features_03B.npz" \
-  --team-dir "$EDS_ROOT/results/Brass_team_inputs"
-```
-
-Options: `--unit-scale` (EDS stage units → µm, default 1.0, an assumption), `--min-coverage` (default 0.8),
-`--hypothesis-offset-um DX DY` (export a second, offset placement for sensitivity analysis).
-
-## 3. Brass end-to-end preview — `src/run_brass_preview.py`
-
-Runs AFM + EDS together in a new folder and never overwrites existing results or original notebooks.
-
-```bash
-# from raw data (runs notebooks 01–03B in an isolated checkpoint)
+# from raw data (builds a fresh EDS checkpoint inside the run folder)
 python src/run_brass_preview.py --root "$PIGEON_DATA" --eds-root "$EDS_ROOT" \
   --prepare-eds --historical-offset-um 1.62 -0.23 --out results/brass
 
@@ -57,7 +40,7 @@ python src/run_brass_preview.py --root "$PIGEON_DATA" --eds-root "$EDS_ROOT" \
 
 Inspect `run_manifest.json`, `unified_decision_map_preview.png`, `candidate_match_sensitivity.csv` and `plan05/`.
 
-## 4. Measurement planning on brass
+## 3. Measurement planning on brass
 
 | Step | Command |
 |---|---|
@@ -70,7 +53,7 @@ Inspect `run_manifest.json`, `unified_decision_map_preview.png`, `candidate_matc
 The plan and its SHA-256 hash are written **before** any measured evidence is revealed, so the reveal cannot change the
 selection. Details and interpretation: {doc}`PIGEON_QUICKSTART` and {doc}`PIGEON_EVIDENCE`.
 
-## 5. Other materials and the local assistant
+## 4. Other materials and the local assistant
 
 ```bash
 for field in polymer_fine polymer_broad wire_afm wire_700um_survey; do
@@ -83,10 +66,10 @@ python src/run_pigeon_assistant.py --root "$PIGEON_DATA" --baseline results/tran
   --brass-run results/brass --out results/assistant_runs     # open http://127.0.0.1:8765, stop with Ctrl+C
 ```
 
-## 6. Tests
+## 5. Tests
 
 ```bash
-python -m pytest -q -m "not data"   # software tests and notebook contract checks, no data needed
+python -m pytest -q -m "not data"   # software tests, no data needed
 python -m pytest -q -ra             # adds the five field tests (needs all packages under PIGEON_DATA)
 ```
 

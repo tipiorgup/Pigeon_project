@@ -18,14 +18,6 @@ The planner selects three target hypotheses and two diagnostic regions on a 90 �
 
 **Which comparison applies?** The team's separate EDS-only control analysis reported three of three targets supported for both Pigeon and chemistry-only selection, zero for bright BSD and two for dark BSD. The random mean was 1.048 of three over 1,000 draws on 2,697 eligible centers. These descriptive controls were computed outside this source snapshot. The included measurement benchmark uses a different, joint endpoint and five visits on 1,634 eligible centers. Its counts cannot reproduce the three-visit comparison.
 
-## Traceability
-
-- Reference request plan SHA-256 — `54fa69e7c2a072e0e632b8aa268904018fee2cdb1dffb12df15397eb600a666f`.
-- Reference native EDS features SHA-256 — `bbbd022c36d8538398d5746283197a969d22d7705ef04b95fe3fbd04a90a2957`.
-- The request and EDS-only counts were reproduced for the release using earlier exported arrays. The native EDS export matched all 14 corresponding arrays in that ML checkpoint. The full ML archive can differ across runs because it also contains AFM data.
-- AFM, benchmark and geometry numbers come from the team's prior runs. The audited brass export had 2,160 covered cells at the saved placement, 2,115 at the offset and 1,974 in common. EDS stage units were assumed to be µm. Record the latest manifest when comparing runs.
-- The previous software checkpoint passed 216 tests without data and five fast field tests. This candidate adds six EDS-report tests. Check counts in the actual checkout before reporting a pass.
-
 ## Remaining scientific risks
 
 1. Spatial out-of-fold scores come from one specimen with globally derived mixture labels. Parts of an ROI may share training information. Independent performance needs spatial buffers around held-out ROIs, training-only preprocessing and fresh specimens.

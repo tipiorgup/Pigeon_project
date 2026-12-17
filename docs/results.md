@@ -2,13 +2,6 @@
 
 All numbers come from the committed run in `AFM_test/afm_out_pipeline/` (see its `REPORT.md`).
 
-```{admonition} Committed run predates the current registration policy
-:class: warning
-That run applied the consensus offset on `polymer_fine` and used the older **verified** label. The current code
-(`provisional-family-consensus-v1`) only reports offsets for human review and labels agreement **CONSISTENT**.
-Rerun `python src/run_afm.py` to regenerate these numbers under the current policy.
-```
-
 ## Key numbers
 
 | | brass | polymer_fine | polymer_broad | wire_afm | wire survey |

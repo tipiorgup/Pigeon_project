@@ -101,23 +101,23 @@
 
 ## 3. EDS pipeline 
 
-### 3.1 Data checks (01)
+### 3.1 Data checks
 
-### 3.2 Peak extraction and phase segmentation (02)
+### 3.2 Peak extraction and phase segmentation
 - Background-subtracted Kα maps: peak window minus neighbouring background windows. These are compared with the supplied maps (Pearson/Spearman).
 - Cu ratio = Cu / (Cu + Zn); low-yield mask on total counts.
 - Gaussian mixture model (GMM) on the ratio gives phase membership and its uncertainty. A sensitivity test varies the integration windows.
 
-### 3.3 EDS ↔ SEM registration (03, 03B)
-- 03: nominal scan rectangles, a resampling audit, and aggregation of SEM/BSD onto the native EDS cells.
-- 03B: translation fitted to landmarks; acceptance gate RMS ≤ 1 and max ≤ 2 EDS pixels on held-out landmarks.
+### 3.3 EDS ↔ SEM registration
+- Nominal scan rectangles, a resampling audit, and aggregation of SEM/BSD onto the native EDS cells.
+- Translation fitted to landmarks; acceptance gate RMS ≤ 1 and max ≤ 2 EDS pixels on held-out landmarks.
 
-### 3.4 Correlative ML with spatial validation (04)
+### 3.4 Correlative ML with spatial validation
 - EDS-only anomaly and uncertainty analysis, then a survey model that predicts EDS classes from fast signals only (SE/BSD).
 - Spatially separated folds: `BLOCK` and `BUFFER` pixels between them. Metrics: accuracy, balanced accuracy, AUC, Brier score.
 - Optional AFM evidence via `afm_on_eds_grid.npz` (see §4).
 
-### 3.5 Measurement planning (05)
+### 3.5 Measurement planning
 - EDS-informed recommendations: low-yield components and GMM ambiguity, ranked.
 - Survey-only replay: recommendations using fast signals only, then checked against the EDS. This is retrospective, not a claim about acquisition efficiency.
 
@@ -125,8 +125,8 @@
 
 ## 4. AFM ↔ EDS integration 
 - Common frame: SEM-grid µm.
-- For each native EDS cell, the bridge computes cell edges from the cell centres (`x/y_stage_sem_frame` from 03B) and averages the valid AFM pixels inside each cell (summed-area tables). A cell is valid at coverage ≥ 0.8.
-- Output format checked by notebook 04: `height`, `valid` and the 03B coordinate arrays, copied verbatim, plus a json with `height_unit` and `alignment_evidence`.
+- For each native EDS cell, the bridge computes cell edges from the cell centres (`x/y_stage_sem_frame` from the EDS registration) and averages the valid AFM pixels inside each cell (summed-area tables). A cell is valid at coverage ≥ 0.8.
+- Output format: `height`, `valid` and the EDS registration coordinate arrays, copied verbatim, plus a json with `height_unit` and `alignment_evidence`.
 - Optional application of the registration-check offset, and a sanity check on the distance from the top feature to an EDS cell.
 
 ---

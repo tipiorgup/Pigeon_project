@@ -8,14 +8,13 @@ Run from the repository root. Start with the [synthetic example](quickstart.md#t
 export PIGEON_DATA="/absolute/path/to/unpacked-packages"
 export EDS_ROOT="$PIGEON_DATA/FusionScope_Hackathon_Brass_Dataset_20261202"
 python src/run_afm.py --check --fields brass
-python -m jupyter kernelspec list
 ```
 
-The parent directory contains the unpacked sample packages. Adjust EDS_ROOT until it directly contains `data/Brass`. Use a Python notebook kernel with the same dependencies as the active interpreter. The full five-field tests also require both polymer fields and the wire package.
+The parent directory contains the unpacked sample packages. Adjust EDS_ROOT until it directly contains `data/Brass`. The full five-field tests also require both polymer fields and the wire package.
 
 ## 2. Run brass
 
-Choose one route and a fresh output folder. The following raw-data route runs 01 through 03B in an isolated checkpoint, then prepares the AFM field, exports two height grids and executes copies of notebooks 04 and 05. It needs permission to create local symbolic links. The original source notebooks stay unchanged.
+Choose one route and a fresh output folder. The following raw-data route builds a fresh EDS checkpoint inside the run folder, prepares the AFM field, exports two height grids and produces the EDS-informed plans.
 
 ```bash
 python src/run_brass_preview.py --root "$PIGEON_DATA" --eds-root "$EDS_ROOT" \
@@ -24,7 +23,7 @@ python src/run_brass_preview.py --root "$PIGEON_DATA" --eds-root "$EDS_ROOT" \
 
 To reuse a prepared EDS checkpoint, omit `--prepare-eds`. The runner checks for the NPZ and JSON pairs in `$EDS_ROOT/results/{EDS_brass_native,Brass_multimodal_provisional,Brass_registration_03B}`. Optionally add `--afm-field /path/to/previous/brass` for an unchanged saved AFM registration with its parent summary. Use this alternative only with matching exports from the same field.
 
-The second placement is a historical sensitivity hypothesis in assumed micrometres. The audited brass alignment was unverified, so automatic consensus was unavailable. Never apply the offset twice. The runner uses six named source notebooks. The two offset-preview notebooks are retained for comparison and do not need to be executed separately.
+The second placement is a historical sensitivity hypothesis in assumed micrometres. The audited brass alignment was unverified, so automatic consensus was unavailable. Never apply the offset twice.
 
 Inspect `results/brass/run_manifest.json`, `unified_decision_map_preview.png`, `candidate_match_sensitivity.csv` and the two `plan05/` tables. The combined candidate inventory differs from the five-visit request below.
 
@@ -74,7 +73,7 @@ python src/run_pigeon_assistant.py --root "$PIGEON_DATA" --baseline results/tran
 
 ## Verification and release
 
-- `python -m pytest -q -m "not data"` runs software tests and notebook contract checks.
+- `python -m pytest -q -m "not data"` runs the software tests.
 - With all five fields available, run `python src/run_afm.py --check` and `python -m pytest -q -ra`. Check the skip count. Five data tests use fast AFM processing, which skips geometry and landmarks.
-- Run the full brass command separately to verify notebook execution. Save the run manifest, local environment versions and Git commit together.
-- Keep results, local paths, private audit files, raw data, credentials and executed notebooks outside public commits. Review tracked files too. Ignore rules only protect untracked files.
+- Run the full brass command separately. Save the run manifest, local environment versions and Git commit together.
+- Keep results, local paths, private audit files, raw data, and credentials outside public commits. Review tracked files too. Ignore rules only protect untracked files.
