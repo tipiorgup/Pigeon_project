@@ -1,4 +1,4 @@
-<img src="pigeon.png" width="160" align="right">
+<img src="pigeon.png" width="160" align="left">
 
 # Pigeon · Find It, Measure It
 
