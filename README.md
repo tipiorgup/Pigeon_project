@@ -20,7 +20,7 @@ human decides.
    two polymer fields, an Nb₃Sn wire field and a 700 µm wire survey.
 2. **Height from BSD**: reconstructs surface height from the four BSD quadrants and validates it against AFM on
    spatially held-out halves.
-3. **Measurement planning** (brass): turns a request such as *"find Cu-rich regions with notable relief"* into a frozen
+3. **Measurement planning** (brass): turns a requests into a frozen
    plan of target and exploration ROIs, then reveals EDS and AFM evidence afterwards. Replay and a budget-matched
    benchmark against simpler strategies come with it.
 
