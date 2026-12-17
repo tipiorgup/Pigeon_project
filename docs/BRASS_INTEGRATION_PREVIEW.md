@@ -1,5 +1,9 @@
 # Team Pigeon — reproducible brass integration preview
 
+```{note}
+Historical patch notes. For the current workflow, follow {doc}`PIGEON_QUICKSTART`.
+```
+
 This additive patch targets the repository snapshot `315f3f3985b20724e64eb4391c2d89a59bd46b24`. It does not replace existing notebooks, source files, outputs or configuration. It includes no experimental data. It is an exploratory demonstration, not a validated registration or instrument-control tool.
 
 ## Install into the existing repository

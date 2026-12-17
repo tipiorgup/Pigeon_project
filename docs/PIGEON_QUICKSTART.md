@@ -1,6 +1,6 @@
 # Reproduce the measurement preview
 
-Run from the repository root. Start with the [synthetic example](../README.md) to check the planner without datasets. Use an activated environment with the root requirements. Python 3.12 is the reference interpreter. Dependencies have lower bounds, so record the actual versions for a comparison.
+Run from the repository root. Start with the [synthetic example](quickstart.md#try-it-without-data) to check the planner without datasets. Use an activated environment with the root requirements. Python 3.12 is the reference interpreter. Dependencies have lower bounds, so record the actual versions for a comparison.
 
 ## 1. Locate your authorized data
 
