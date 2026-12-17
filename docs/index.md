@@ -48,7 +48,7 @@ What the brass demonstration does and does not establish.
 :::
 ::::
 
-```{admonition} Scope
+``` Scope
 :class: important
 Pigeon proposes regions of interest and records the evidence behind them. It issues no stage commands, and a human
 decides whether to remeasure, check alignment or stop. Registration and EDS stage units remain unverified on the
