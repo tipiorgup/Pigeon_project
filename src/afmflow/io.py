@@ -10,6 +10,21 @@ from PIL import Image
 UNIT_TO_UM = {"um": 1.0, "µm": 1.0, "μm": 1.0, "nm": 1e-3, "m": 1e6}
 
 
+UNIT_TO_UM.update({
+    "nanometer": 1e-3,
+    "nanometers": 1e-3,
+    "nanometre": 1e-3,
+    "nanometres": 1e-3,
+    "micrometer": 1.0,
+    "micrometers": 1.0,
+    "micrometre": 1.0,
+    "micrometres": 1.0,
+    "meter": 1e6,
+    "meters": 1e6,
+    "metre": 1e6,
+    "metres": 1e6,
+})
+
 @dataclass
 class Grid:
     x0: float   # stage x of the first column (um)
@@ -103,9 +118,10 @@ def load(path, block=1, to_um=False):
     g = geometry(meta, a.shape) if meta else None
     if to_um:
         u = units(meta)
+        u = u.strip()
         if u not in UNIT_TO_UM:
-            warnings.warn(f"{path.name}: unknown units '{u}', assuming um")
-        a = a * UNIT_TO_UM.get(u, 1.0)
+            raise ValueError(f"{path.name}: unsupported or missing length unit {u!r}")
+        a = a * UNIT_TO_UM[u]
     if block > 1:
         a = block_mean(a, block)
         g = g.downsample(block) if g else None

@@ -1,3 +1,45 @@
+<!-- Pigeon submission guide, 2026-12-17 -->
+# Team Pigeon · Find It, Measure It
+
+**Where should a microscopist measure next?** This Quantum Design FusionScope prototype uses SEM and backscatter surveys to propose regions of interest (ROIs). It saves the selection before revealing available EDS chemistry and AFM height evidence. A human decides whether to remeasure, check alignment or stop. No stage commands are issued.
+
+**[Reproduce the workflow and interpret the outputs](docs/PIGEON_QUICKSTART.md)** · **[Evidence and limits](docs/PIGEON_EVIDENCE.md)**
+
+## Try it without microscope data
+
+From the repository root, use Python 3.12 and a dedicated environment. On macOS or Linux run the following commands.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python examples/synthetic_demo.py
+python -m pytest -q -m "not data"
+```
+
+The example creates artificial arrays in memory. Look for an ROI where the EDS criterion is met but the joint replay is `UNTESTED`. Missing AFM coverage leaves the height question open. A different ROI shows how the relief decision changes between two height scenarios.
+
+## What happened on brass?
+
+For a request to find higher relative copper signal and notable relief, the planner proposed **three targets and two diagnostic regions**. All three targets met the EDS signal criterion. A chemistry-only strategy also reached three out of three. Two targets lacked adequate common AFM coverage. The third crossed the height screen only under a hypothetical alignment. **No target met the joint criterion under both placements.**
+
+The measurements come from one previously inspected specimen. Registration and EDS stage units remain unverified. BSD contrast and coarse AFM height range cannot establish roughness. The experiment has yet to demonstrate savings in microscope time or dose.
+
+## Where to start
+
+| Question | Entry point |
+| --- | --- |
+| How are channels aligned and checked? | `src/run_afm.py` and `src/afmflow/` |
+| How do I reproduce the brass integration? | `src/run_brass_preview.py` and the six main notebooks in `EDS/` |
+| Which sites would the survey choose? | `src/run_request_planner.py` |
+| Can I check EDS without AFM? | `src/report_eds_evidence.py` |
+| How do I compare policies or replay decisions? | `src/run_measurement_benchmark.py`, `src/run_adaptive_replay.py` and `src/run_replay_viewer.py` |
+| How are other materials handled? | `src/run_material_planner.py` uses field-specific channel rules |
+
+The source package excludes experimental data and generated runs. Use authorized local copies. The linked quickstart describes the current offset safeguard and takes precedence over earlier preview instructions.
+
+---
+
 <img src="pigeon.png" width="220">
 
 [![Documentation](https://readthedocs.org/projects/pigeon-correlative-microscopy/badge/?version=latest)](https://pigeon-correlative-microscopy.readthedocs.io/en/latest/)

@@ -131,7 +131,11 @@ def main():
     ap.add_argument("--prepare-eds",action="store_true",help="Run 01-03B into an isolated checkpoint (inclusion-only preview)")
     ap.add_argument("--out",type=Path,required=True,help="New run directory; will not overwrite existing output")
     ap.add_argument("--timeout",type=int,default=600,help="Notebook timeout per cell in seconds")
+    ap.add_argument("--historical-offset-um", nargs=2, type=float, metavar=("DX", "DY"),
+                    help="Historical offset for sensitivity analysis only")
     a = ap.parse_args()
+    if a.historical_offset_um is not None and not np.isfinite(a.historical_offset_um).all():
+        ap.error("Historical offset must be finite.")
     if not a.eds_root or (not a.root and not a.afm_field): ap.error("Set --eds-root and --root (or --afm-field).")
     raw = Path(a.eds_root).expanduser().resolve()
     if not (raw/"data"/"Brass").is_dir(): ap.error("--eds-root must contain data/Brass")
@@ -164,10 +168,20 @@ def main():
     if len(brass)!=1: raise ValueError("Expected one brass summary row")
     if "applied" in str(brass.iloc[0].get("registration","")).lower() or "check offset" in str(brass.iloc[0].get("registration","")).lower():
         raise ValueError("Offset may already be applied; stop to avoid double shift.")
-    if str(brass.iloc[0].get("registration_flag","")) != "OFFSET":
-        raise ValueError("Expected reported, unapplied OFFSET for the brass showcase. Review changed registration.")
+    source_flag = str(brass.iloc[0].get("registration_flag", ""))
+    if reg.get("final") != "registration":
+        raise ValueError("Expected unchanged saved registration.")
+
+    if a.historical_offset_um is not None:
+        offset_args = ["--hypothesis-offset-um", *map(str, a.historical_offset_um)]
+        offset_provenance = "Historical hypothesis; retrospective sensitivity analysis only"
+    else:
+        if source_flag != "OFFSET":
+            raise ValueError("No eligible consensus. Supply an explicit historical offset for sensitivity analysis.")
+        offset_args = ["--apply-check-offset"]
+        offset_provenance = "Reported consensus hypothesis; not validated"
     npz = checkpoint/"results/Brass_registration_03B/multimodal_features_03B.npz"
-    for variant, flag in [("saved",[]),("offset",["--apply-check-offset"])]:
+    for variant, flag in [("saved",[]),("offset",offset_args)]:
         run([sys.executable,REPO/"src/export_afm_to_eds.py","--afm-field",field,"--eds-03b",npz,
              "--team-dir",out/f"afm_on_eds_{variant}","--unit-scale","1.0","--min-coverage","0.8",*flag],env)
     for name,mode in zip(NAMES[4:],["04","05"]): execute_notebook(name,mode,out,env,a.timeout)
@@ -227,6 +241,10 @@ def main():
     manifest = dict(status="completed PROVISIONAL brass preview",registration_validated=False,afm_reviewed=False,
                     stage_unit="unverified; assumed um",input_mode="raw inclusion preview" if a.prepare_eds else "existing EDS checkpoint",
                     eds_root=str(raw),afm_field=str(field),offset_um=offset_m["afm_offset_um"],
+                    offset_mode=offset_m.get("offset_mode"),
+                    offset_provenance=offset_provenance,
+                    source_registration_flag=source_flag,
+                    registration_policy=offset_m.get("registration_policy"),
                     saved_cells=int(saved["valid"].sum()),offset_cells=int(shifted["valid"].sum()),
                     common_cells=int(common.sum()),median_absolute_height_difference_nm=float(1000*np.median(np.abs(saved["height"][common]-shifted["height"][common]))),
                     afm_candidates=len(afm),eds_informed_candidates=len(e),survey_candidates=len(survey),unified_candidate_records=len(table),
