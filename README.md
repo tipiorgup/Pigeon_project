@@ -1,14 +1,14 @@
-<img src="pigeon.png" width="160" align="left">
+<img src="pigeon.png" width="160" align="right">
 
 # Pigeon · Find It, Measure It
 
 [![Documentation](https://readthedocs.org/projects/pigeon-correlative-microscopy/badge/?version=latest)](https://pigeon-correlative-microscopy.readthedocs.io/en/latest/)
 
-**Where should a microscopist measure next?** Pigeon uses fast SEM signals (secondary electrons, the four backscatter
-quadrants and EDS chemistry) to find candidate regions on a Quantum Design FusionScope sample. It labels what causes each
-region's contrast (composition, surface relief or both) and recommends the next measurement: a finer AFM scan, a slower
-EDS acquisition, or skip. Every recommendation records its evidence and uncertainty. Pigeon issues no stage commands; a
-human decides.
+## Why "Pigeon"?
+ 
+Pigeons are very good at seeing and at identifying visual patterns. In a study published in PLOS ONE ([Levenson et al., 2015](https://doi.org/10.1371/journal.pone.0141357)), pigeons learned to tell benign from malignant breast tissue images. Now we want to train our own "pigeon" to learn such patterns in microscopy images: look at the fast images and point where is worth a closer look. 
+
+Pigeon uses fast SEM signals (secondary electrons, the four backscatter quadrants and EDS chemistry) to find candidate regions on a Quantum Design FusionScope sample. It labels what causes each region's contrast (composition, surface relief or both) and recommends the next measurement: a finer AFM scan, a slower EDS acquisition, or skip. Every recommendation records its evidence and uncertainty. Pigeon issues no stage commands; a human still have the last call.
 
 **Full documentation: [pigeon-correlative-microscopy.readthedocs.io](https://pigeon-correlative-microscopy.readthedocs.io/en/latest/)**
 
