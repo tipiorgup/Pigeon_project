@@ -26,7 +26,7 @@ Pigeon uses fast SEM signals (secondary electrons, the four backscatter quadrant
 
 ## Install
 
-Requires Python 3.10+ (3.12 is the reference).
+Requires Python >3.10
 
 ```bash
 git clone https://github.com/tipiorgup/Pigeon_project && cd Pigeon_project
