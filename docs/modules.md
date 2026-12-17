@@ -41,6 +41,7 @@ reference pixels as `ref_px = s · afm_px + t`.
 | `examples/synthetic_demo.py` | Data-free planning example |
 | `tests/` | Unit, contract and (marked `data`) field tests |
 | `AFM_test/afm_out_pipeline/` | Committed example output for all fields |
+| `EDS/` | Brass EDS processing (peaks, phases, EDS↔SEM registration, ML, planning), executed by `run_brass_preview.py` |
 | `Figures/` | Brass figures used in this documentation |
 | `docs/` | This documentation |
 
