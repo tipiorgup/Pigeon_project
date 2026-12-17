@@ -1,5 +1,7 @@
 # How to read the plots
 
+This guide belongs to [Results](results.md): it explains, in plain language, the brass figures shown there.
+
 Each field processed by `run_afm.py` produces up to nine figures, `01_level.png` … `09_registration_landmarks.png`. This page explains every figure in plain language:
 
 - **what question it answers**;
@@ -27,7 +29,7 @@ All brass numbers come from the committed run in `AFM_test/afm_out_pipeline/bras
 
 ## 01 · Levelling: "What does the surface look like once the tilt is removed?"
 
-![01_level](../AFM_test/afm_out_pipeline/brass/01_level.png)
+![01_level](../Figures/01_level.png)
 
 *Left: raw AFM height. Middle: the fitted background (tilt). Right: the levelled height used by every later step.*
 
@@ -51,7 +53,7 @@ All brass numbers come from the committed run in `AFM_test/afm_out_pipeline/bras
 
 ## 02 · Feature maps: "Where is the surface doing something interesting?"
 
-![02_feature_maps](../AFM_test/afm_out_pipeline/brass/02_feature_maps.png)
+![02_feature_maps](../Figures/02_feature_maps.png)
 
 *Four views of the levelled scan: height, gradient (steepness), local standard deviation (local roughness) and entropy (local texture).*
 
@@ -79,7 +81,7 @@ All brass numbers come from the committed run in `AFM_test/afm_out_pipeline/bras
 
 ## 03 · Alignment: "Where does the AFM scan sit on the SEM image?"
 
-![03_alignment](../AFM_test/afm_out_pipeline/brass/03_alignment.png)
+![03_alignment](../Figures/03_alignment.png)
 
 *Left: SEM secondary-electron image (the reference map). Middle: the AFM height overlaid on it. Right: the BSD-derived height of the same area. Axes are SEM coordinates in µm.*
 
@@ -104,7 +106,7 @@ All brass numbers come from the committed run in `AFM_test/afm_out_pipeline/bras
 
 ## 04 · AFM vs reference height: "Do two height measurements agree, and where don't they?"
 
-![04_afm_minus_reference](../AFM_test/afm_out_pipeline/brass/04_afm_minus_reference.png)
+![04_afm_minus_reference](../Figures/04_afm_minus_reference.png)
 
 *Left: AFM relief. Middle: BSD-derived relief (reference). Right: AFM minus reference. Same colour scale, in µm.*
 
@@ -137,7 +139,7 @@ All brass numbers come from the committed run in `AFM_test/afm_out_pipeline/bras
 
 ## 05 · Decision map: "What is each feature, and what should I measure next?" (main output)
 
-![05_decision_map](../AFM_test/afm_out_pipeline/brass/05_decision_map.png)
+![05_decision_map](../Figures/05_decision_map.png)
 
 *Every candidate drawn as a circle on the SEM image. Colour = conclusion, number = priority rank, yellow lines = AFM field.*
 
@@ -173,7 +175,7 @@ All brass numbers come from the committed run in `AFM_test/afm_out_pipeline/bras
 
 ## 06 · Information tiles: "Where would a finer AFM scan add the most?"
 
-![06_entropy_tiles](../AFM_test/afm_out_pipeline/brass/06_entropy_tiles.png)
+![06_entropy_tiles](../Figures/06_entropy_tiles.png)
 
 *Left: levelled AFM with the top-5 tiles numbered. Right: the scan cut into tiles, coloured by "excess entropy" (bits above noise).*
 
@@ -202,7 +204,7 @@ The colour is the **difference**: the information that cannot be explained by no
 
 ## 07 · Height from the four BSD quadrants (Task 2): "Can the fast detector predict the slow measurement?"
 
-![07_bsd_geometry](../AFM_test/afm_out_pipeline/brass/07_bsd_geometry.png)
+![07_bsd_geometry](../Figures/07_bsd_geometry.png)
 
 *Left: height predicted from the four backscatter quadrants (red = high, blue = low), black outline = AFM field, purple circles = "not enough data" candidates. Right: BSD-predicted vs AFM height, one dot per pixel.*
 
@@ -252,7 +254,7 @@ The two causes cannot be separated until the registration is independently verif
 
 ## 08 · Top-feature profile: "How big is the main feature, in numbers?"
 
-![08_top_feature_profile](../AFM_test/afm_out_pipeline/brass/08_top_feature_profile.png)
+![08_top_feature_profile](../Figures/08_top_feature_profile.png)
 
 *Left: levelled AFM with two profile lines through the strongest feature (red = across, cyan = along). Right: height along each line.*
 
@@ -276,7 +278,7 @@ The two causes cannot be separated until the registration is independently verif
 
 ## 09 · Registration landmarks: "How far off might the AFM placement be?"
 
-![09_registration_landmarks](../AFM_test/afm_out_pipeline/brass/09_registration_landmarks.png)
+![09_registration_landmarks](../Figures/09_registration_landmarks.png)
 
 *Left: SEM with arrows showing the leftover shift at each landmark (arrows ×5). Right: the same shifts as dots; (0, 0) = perfect.*
 

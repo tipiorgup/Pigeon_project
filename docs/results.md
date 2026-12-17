@@ -4,7 +4,8 @@ All numbers come from the committed run in `AFM_test/afm_out_pipeline/` (see its
 
 ```{admonition} New to these figures?
 :class: tip
-See {doc}`reading_the_plots` for a step-by-step, plain-language explanation of every plot (01–09): what it shows, how to read it, and what it cannot tell you.
+Start with {doc}`reading_the_plots`: a plain-language, step-by-step explanation of every plot (01–09), what it shows,
+how to read it, and what it cannot tell you. It uses the same brass figures shown below.
 ```
 
 ## Key numbers
@@ -32,54 +33,90 @@ AFM-only results (noise, features, profiles) do not depend on registration.
 
 ## Brass (Cu–Zn), the showcase field
 
+Every run produces the same nine figures, numbered 01–09. Each tab links to its plain-language explanation in
+{doc}`reading_the_plots`.
+
 ::::{tab-set}
-:::{tab-item} Decision map
+:::{tab-item} 01 Levelling
+```{figure} ../Figures/01_level.png
+:width: 100%
+
+Raw AFM height, fitted tilt, and the levelled surface used by every later step.
+```
+
+[How to read plot 01](reading_the_plots.md#01--levelling-what-does-the-surface-look-like-once-the-tilt-is-removed)
+:::
+:::{tab-item} 02 Feature maps
+```{figure} ../Figures/02_feature_maps.png
+:width: 100%
+
+Height, gradient, local standard deviation and entropy of the levelled scan.
+```
+
+[How to read plot 02](reading_the_plots.md#02--feature-maps-where-is-the-surface-doing-something-interesting)
+:::
+:::{tab-item} 03 Alignment
+```{figure} ../Figures/03_alignment.png
+:width: 100%
+
+AFM placed onto the SEM image (provisional registration).
+```
+
+[How to read plot 03](reading_the_plots.md#03--alignment-where-does-the-afm-scan-sit-on-the-sem-image)
+:::
+:::{tab-item} 04 AFM vs reference
+```{figure} ../Figures/04_afm_minus_reference.png
+:width: 100%
+
+AFM relief, BSD-derived relief and their difference.
+```
+
+[How to read plot 04](reading_the_plots.md#04--afm-vs-reference-height-do-two-height-measurements-agree-and-where-dont-they)
+:::
+:::{tab-item} 05 Decision map
 ```{figure} ../Figures/05_decision_map.png
 :width: 100%
 
 Each candidate labelled shape / composition / mixed / flat, with its recommended next measurement.
 ```
 
+[How to read plot 05](reading_the_plots.md#05--decision-map-what-is-each-feature-and-what-should-i-measure-next-main-output)
 :::
-:::{tab-item} Alignment
-```{figure} ../Figures/03_alignment.png
-:width: 100%
-
-AFM registered onto the SEM grid.
-```
-
-:::
-:::{tab-item} BSD → height
-```{figure} ../Figures/07_bsd_geometry.png
-:width: 100%
-
-Height predicted from the four BSD quadrants vs. AFM (spatially held-out).
-```
-
-:::
-:::{tab-item} Features
-```{figure} ../Figures/02_feature_maps.png
-:width: 100%
-
-Height, gradient, local std and entropy maps.
-```
-
-:::
-:::{tab-item} Top feature
-```{figure} ../Figures/08_top_feature_profile.png
-:width: 100%
-
-Profile of the inclusion pit: −486 nm deep, 2.8 µm wide.
-```
-
-:::
-:::{tab-item} Where to scan next
+:::{tab-item} 06 Information tiles
 ```{figure} ../Figures/06_entropy_tiles.png
 :width: 100%
 
 Information above the noise floor per tile: where a finer scan adds most.
 ```
 
+[How to read plot 06](reading_the_plots.md#06--information-tiles-where-would-a-finer-afm-scan-add-the-most)
+:::
+:::{tab-item} 07 BSD to height
+```{figure} ../Figures/07_bsd_geometry.png
+:width: 100%
+
+Height predicted from the four BSD quadrants vs. AFM (held-out r = 0.54 / 0.72).
+```
+
+[How to read plot 07](reading_the_plots.md#07--height-from-the-four-bsd-quadrants-task-2-can-the-fast-detector-predict-the-slow-measurement)
+:::
+:::{tab-item} 08 Top-feature profile
+```{figure} ../Figures/08_top_feature_profile.png
+:width: 100%
+
+Profile of the inclusion pit: 486 nm deep, 2.8 µm wide.
+```
+
+[How to read plot 08](reading_the_plots.md#08--top-feature-profile-how-big-is-the-main-feature-in-numbers)
+:::
+:::{tab-item} 09 Registration landmarks
+```{figure} ../Figures/09_registration_landmarks.png
+:width: 100%
+
+Residual shift of 12 landmarks under each AFM placement.
+```
+
+[How to read plot 09](reading_the_plots.md#09--registration-landmarks-how-far-off-might-the-afm-placement-be)
 :::
 ::::
 
@@ -147,3 +184,9 @@ AFM placed by matching against the EDS Nb map.
 
 :::
 ::::
+
+```{toctree}
+:hidden:
+
+reading_the_plots
+```
